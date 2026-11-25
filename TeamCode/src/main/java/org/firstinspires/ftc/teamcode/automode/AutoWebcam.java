@@ -80,6 +80,17 @@ public class AutoWebcam extends LinearOpMode {
         if (USE_WEBCAM)
             setManualExposure(6, 250);  // Use low exposure time to reduce motion blur
 
+
+        // shooter settings
+        DcMotorEx leftShooter = hardwareMap.get(DcMotorEx.class, "left_shooter");
+        DcMotorEx rightShooter = hardwareMap.get(DcMotorEx.class, "right_shooter");
+        DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
+
+        leftShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+
         // Wait for driver to press start
         telemetry.addData("Camera preview on/off", "3 dots, Camera Stream");
         telemetry.addData(">", "Touch START to start OpMode");
@@ -250,33 +261,6 @@ public class AutoWebcam extends LinearOpMode {
             sleep(20);
         }
     }
-
-}
-
-class Cannon {
-
-    // Hardware Declarations
-    private DcMotorEx flywheelMotor;
-    private Servo feederServo; // Feeder/kicker pushing pollen into the flywheel
-
-    // Target Velocity (Ticks per second) - Adjust based on your shooting distance
-    private double TARGET_VELOCITY;
-    // Tolerance window (Allow shooting if flywheel is within 50 ticks of target)
-    private double VELOCITY_TOLERANCE = 50.0;
-
-    // Servo positions for feeding pollen
-    private final double FEEDER_REST_POS = 0.0;
-    private final double FEEDER_PUSH_POS = 1.0;
-
-    private final double x_offset;
-    private final double y_offset;
-    private final double z_offset;
-
-    public Cannon(double x, double y, double z) {
-        this.x_offset = x;
-        this.y_offset = y;
-        this.z_offset = z;
-    }
     public double[] get_shoot_pos_adjustment(double[] distToAprilTag, double angle) {
         double shooterAngle = 55; // angle in degrees from the horizontal
         double initVelo = 2; // (m/s)
@@ -303,4 +287,36 @@ class Cannon {
         // account for robot velocity? maybe a future thing, who knows
         return adjustment;
     }
+    public void driveForward(double power) { // go forwards
+        frontLeftDrive.setPower(power);
+        frontRightDrive.setPower(power);
+        backLeftDrive.setPower(power);
+        backRightDrive.setPower(power);
+    }
+
+    public void driveBackward(double power) { // go backwards
+        frontLeftDrive.setPower(-power);
+        frontRightDrive.setPower(-power);
+        backLeftDrive.setPower(-power);
+        backRightDrive.setPower(-power);
+    }
+    public void driveAngular(double power, double angle) { // angle will be 0 at forwards,
+        // rotate left will be 90 degrees
+        double velocity_x = power * Math.sin(angle);
+        double velocity_y = power * Math.cos(angle);
+        frontLeftDrive.setPower(velocity_x + velocity_y);
+        frontRightDrive.setPower(-1 * (velocity_x - velocity_y));
+        backLeftDrive.setPower(velocity_x + velocity_y);
+        backRightDrive.setPower(-1 * (velocity_x - velocity_y));
+    }
+    public void stopDriving() {
+        frontLeftDrive.setPower(0);
+        frontRightDrive.setPower(0);
+        backLeftDrive.setPower(0);
+        backRightDrive.setPower(0);
+    }
+
 }
+
+
+
