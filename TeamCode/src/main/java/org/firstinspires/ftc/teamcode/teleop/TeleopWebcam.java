@@ -7,13 +7,13 @@ import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
 import org.firstinspires.ftc.vision.VisionPortal;
 
 /**
- * Simple TeleOp OpMode that initializes a USB webcam and streams video footage.
- * To view the live camera stream on your Driver Station app:
- * 1. Select and INIT this "Webcam" TeleOp.
- * 2. Tap the 3 dots menu in the upper-right corner of the Driver Station screen.
- * 3. Select "Camera Stream".
+ - Simple TeleOp OpMode that initializes a USB webcam and streams video footage.
+ - To view the live camera stream on your Driver Station app:
+ - 1. Select and INIT this "Webcam" TeleOp.
+ - 2. Tap the 3 dots menu in the upper-right corner of the Driver Station screen.
+ - 3. Select "Camera Stream".
  */
-@TeleOp(name = "Webcam", group = "TeleOp") // Registers OpMode on Driver Station under TeleOp
+@TeleOp(name = "WebcamFeed", group = "TeleOp") // Registers OpMode on Driver Station under TeleOp
 public class TeleopWebcam extends LinearOpMode {
 
     // Member variable to manage the camera stream lifecycle
@@ -22,9 +22,12 @@ public class TeleopWebcam extends LinearOpMode {
     @Override
     public void runOpMode() {
         // Step 1: Retrieve webcam hardware configuration ("Webcam 1") from the Robot Controller
-
+        WebcamName webcamName = hardwareMap.get(WebcamName.class, "Webcam 1");
 
         // Step 2: Build and start the VisionPortal instance for live camera streaming
+        visionPortal = new VisionPortal.Builder()
+                .setCamera(webcamName)
+                .build();
 
         // Step 3: Send initialization status and driver instructions to telemetry screen
         telemetry.addData("Camera Status", "Initialized and Streaming");
