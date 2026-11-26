@@ -1,12 +1,9 @@
 package org.firstinspires.ftc.teamcode.automode;
 
-import org.firstinspires.ftc.teamcode.automode.MoveRobot.*;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
@@ -24,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 @Autonomous(name="Luc full auto test v1", group="Auto")
 
-public class AutoWebcam extends LinearOpMode {
+public class AutoControl extends LinearOpMode {
     final double DESIRED_DISTANCE = 30.0; //  this is how close the camera should get to the target (inches)
 
     //  Set the GAIN constants to control the relationship between the measured position error, and how much power is
@@ -37,6 +34,13 @@ public class AutoWebcam extends LinearOpMode {
     final double MAX_AUTO_SPEED = 0.5;    //  Clip the approach speed to this max value (adjust for your robot)
     final double MAX_AUTO_STRAFE= 0.5;    //  Clip the strafing speed to this max value (adjust for your robot)
     final double MAX_AUTO_TURN  = 0.3;    //  Clip the turn speed to this max value (adjust for your robot)
+
+    // cannon variables
+    final double TARGET_SHOOTER_VELO = 1800.0; // Ticks per second (tune for your robot)
+    final double VELO_TOLERANCE      = 75.0;   // Acceptable speed window
+    final double FEED_POWER          = 0.8;    // Intake/feeder speed
+    final long   SHOOT_DURATION_MS   = 2500;   // How long to feed pieces
+
     private DcMotor frontLeftDrive;
     private DcMotor frontRightDrive;
     private DcMotor backLeftDrive;
@@ -91,6 +95,13 @@ public class AutoWebcam extends LinearOpMode {
         rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
+        rightShooter.setDirection(DcMotor.Direction.REVERSE); // Flip to leftShooter if needed
+        waitForStart();
+
+        // Pre-spin flywheels while aligning to AprilTag
+        spinShooter(leftShooter, rightShooter, TARGET_SHOOTER_VELO);
+        boolean readyToShoot = false;
+
         // Wait for driver to press start
         telemetry.addData("Camera preview on/off", "3 dots, Camera Stream");
         telemetry.addData(">", "Touch START to start OpMode");
@@ -134,36 +145,57 @@ public class AutoWebcam extends LinearOpMode {
             if (targetFound) {
                 double rangeError = targetRange - DESIRED_DISTANCE;
 
-                // Check if the robot has reached the target (within 1.5 inches and 2 degrees)
                 if (Math.abs(rangeError) < 1.5 && Math.abs(targetBearing) < 2.0) {
-                    MoveRobot.driveAngular(0, 0);
-                    telemetry.addData("Status", "Target Reached!");
-                    telemetry.update();
-                    break; // Exit the autonomous loop once parked at the tag
+                    stopDriving();
+                    readyToShoot = true;
+                    break; // Exit alignment loop to shoot
                 }
 
-                // Calculate proportional drive and turn powers
                 drive = Range.clip(rangeError * SPEED_GAIN, -MAX_AUTO_SPEED, MAX_AUTO_SPEED);
-
-                // Note: If MoveRobot.driveAngular expects raw degrees, keep `angle = targetBearing;`
-                // If it expects motor turn power (-1 to 1), use the line below:
-                angle = Range.clip(targetBearing * TURN_GAIN, -MAX_AUTO_TURN, MAX_AUTO_TURN);
-
-                telemetry.addData("Found", "ID %d (%s)", targetID, targetName);
-                telemetry.addData("Auto", "Drive %5.2f, Turn %5.2f", drive, angle);
-                MoveRobot.driveAngular(drive, angle);
+                angle = Math.toRadians(targetBearing); // driveAngular uses Math.sin/cos
+                driveAngular(drive, angle);
             } else {
-                // Stop safely (or set a slow turn speed like 0.15 to search for a tag)
-                telemetry.addData("Status", "Searching for AprilTag...");
-                MoveRobot.driveAngular(0, 0);
+                stopDriving();
             }
 
+            telemetry.addData("Left Velo", leftShooter.getVelocity());
+            telemetry.addData("Right Velo", rightShooter.getVelocity());
             telemetry.update();
             sleep(10);
         }
 
+        // --- SHOOTING SEQUENCE ---
+        if (opModeIsActive() && readyToShoot) {
+            // Wait up to 2 seconds for flywheels to reach full speed
+            long spinupDeadline = System.currentTimeMillis() + 2000;
+            while (opModeIsActive() && !isShooterReady(leftShooter, rightShooter, TARGET_SHOOTER_VELO)
+                    && System.currentTimeMillis() < spinupDeadline) {
+                telemetry.addData("Status", "Revving shooter...");
+                telemetry.update();
+                sleep(10);
+            }
+
+            // Feed game pieces into the spinning wheels
+            long shootEnd = System.currentTimeMillis() + SHOOT_DURATION_MS;
+            while (opModeIsActive() && System.currentTimeMillis() < shootEnd) {
+                // Pause intake briefly if wheel speed dips too much between shots
+                if (isShooterReady(leftShooter, rightShooter, TARGET_SHOOTER_VELO)) {
+                    intakeMotor.setPower(FEED_POWER);
+                } else {
+                    intakeMotor.setPower(0);
+                }
+                telemetry.addData("Status", "Firing!");
+                telemetry.update();
+                sleep(10);
+            }
+        }
+
+        // Clean shutdown
+        stopShooter(leftShooter, rightShooter, intakeMotor);
+        stopDriving();
+
 // Ensure motors are completely stopped when OpMode finishes
-        MoveRobot.driveAngular(0, 0);
+        driveAngular(0, 0);
 
     }
     private void initAprilTag() {
@@ -262,7 +294,7 @@ public class AutoWebcam extends LinearOpMode {
         }
     }
     public double[] get_shoot_pos_adjustment(double[] distToAprilTag, double angle) {
-        double shooterAngle = 55; // angle in degrees from the horizontal
+        double shooterAngle = Math.toRadians(55); // angle in degrees from the horizontal
         double initVelo = 2; // (m/s)
         double VeloX = Math.cos(shooterAngle) * initVelo;
         double initVeloY = Math.sin(shooterAngle) * initVelo;
@@ -286,6 +318,21 @@ public class AutoWebcam extends LinearOpMode {
 
         // account for robot velocity? maybe a future thing, who knows
         return adjustment;
+    }
+    private void spinShooter(DcMotorEx left, DcMotorEx right, double targetVelo) {
+        left.setVelocity(targetVelo);
+        right.setVelocity(targetVelo);
+    }
+
+    private boolean isShooterReady(DcMotorEx left, DcMotorEx right, double targetVelo) {
+        return Math.abs(left.getVelocity() - targetVelo) <= VELO_TOLERANCE &&
+                Math.abs(right.getVelocity() - targetVelo) <= VELO_TOLERANCE;
+    }
+
+    private void stopShooter(DcMotorEx left, DcMotorEx right, DcMotor intake) {
+        left.setVelocity(0);
+        right.setVelocity(0);
+        intake.setPower(0);
     }
     public void driveForward(double power) { // go forwards
         frontLeftDrive.setPower(power);
