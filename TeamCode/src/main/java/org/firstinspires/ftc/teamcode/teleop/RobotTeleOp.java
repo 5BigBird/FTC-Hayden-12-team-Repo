@@ -12,7 +12,10 @@ import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 @TeleOp(name = "Main TeleOp", group = "TeleOp")
 public class RobotTeleOp extends LinearOpMode {
 
-    // Shooter constants
+    // =====================================
+    // SHOOTER CONSTANTS
+    // =====================================
+
     // Encoder measures the motor shaft before the 3:1 gearbox
     static final double TICKS_PER_REV = 28.0;
 
@@ -21,7 +24,10 @@ public class RobotTeleOp extends LinearOpMode {
 
     static final double JOYSTICK_DEADZONE = 0.05;
 
-    // Convert joystick position into target RPM
+    // =====================================
+    // JOYSTICK TO RPM CONVERSION
+    // =====================================
+
     private double joystickToRPM(double joystickValue) {
 
         // Stop shooter when joystick is centered
@@ -44,7 +50,10 @@ public class RobotTeleOp extends LinearOpMode {
     @Override
     public void runOpMode() {
 
-        // Initialize drivetrain
+        // =====================================
+        // INITIALIZE DRIVETRAIN
+        // =====================================
+
         DriveSubsystem drive = new DriveSubsystem();
         drive.init(hardwareMap);
 
@@ -55,33 +64,70 @@ public class RobotTeleOp extends LinearOpMode {
                 () -> gamepad1.right_stick_x
         );
 
-        // Initialize shooter motors
+        // =====================================
+        // INITIALIZE SHOOTER MOTORS
+        // =====================================
+
+        // LEFT SHOOTER (NOT WIRED YET)
+        // Uncomment this section when the motor is connected.
+
+        /*
         DcMotorEx leftShooter =
                 hardwareMap.get(DcMotorEx.class, "left_shooter");
+        */
+
+        // RIGHT SHOOTER (CONNECTED)
 
         DcMotorEx rightShooter =
                 hardwareMap.get(DcMotorEx.class, "right_shooter");
 
-        // Initialize intake motors
+        // =====================================
+        // INITIALIZE INTAKE MOTORS
+        // =====================================
+
         DcMotor intakeFirst =
                 hardwareMap.get(DcMotor.class, "intake_first");
 
         DcMotor intakeSecond =
                 hardwareMap.get(DcMotor.class, "intake_second");
 
-        // Initialize flower motor
+        // =====================================
+        // INITIALIZE FLOWER MOTOR
+        // =====================================
+
+        // FLOWER MECHANISM (NOT WIRED YET)
+        // Uncomment this section when the motor is connected.
+
+        /*
         DcMotor flowerMotor =
                 hardwareMap.get(DcMotor.class, "flower_motor");
+        */
 
-        // Initialize shooter encoders
+        // =====================================
+        // INITIALIZE SHOOTER ENCODERS
+        // =====================================
+
+        // LEFT SHOOTER (NOT WIRED YET)
+
+        /*
         leftShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        */
+
+        // RIGHT SHOOTER (CONNECTED)
 
         rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Wait for start
+        // =====================================
+        // WAIT FOR START
+        // =====================================
+
         waitForStart();
+
+        // =====================================
+        // MAIN TELEOP LOOP
+        // =====================================
 
         while (opModeIsActive()) {
 
@@ -95,22 +141,28 @@ public class RobotTeleOp extends LinearOpMode {
             // CONTROLLER 2: SHOOTERS
             // =====================================
 
-            // Calculate target motor RPM
+            // LEFT SHOOTER (NOT WIRED YET)
+
+            /*
             double leftTargetRPM =
                     joystickToRPM(-gamepad2.left_stick_y);
+
+            double leftTargetVelocity =
+                    leftTargetRPM * TICKS_PER_REV / 60.0;
+
+            leftShooter.setVelocity(leftTargetVelocity);
+            */
+
+            // RIGHT SHOOTER (CONNECTED)
 
             double rightTargetRPM =
                     joystickToRPM(-gamepad2.right_stick_y);
 
             // Convert RPM to encoder ticks per second
-            double leftTargetVelocity =
-                    leftTargetRPM * TICKS_PER_REV / 60.0;
-
             double rightTargetVelocity =
                     rightTargetRPM * TICKS_PER_REV / 60.0;
 
-            // Set shooter motor velocities
-            leftShooter.setVelocity(leftTargetVelocity);
+            // Set right shooter motor velocity
             rightShooter.setVelocity(rightTargetVelocity);
 
             // =====================================
@@ -119,7 +171,7 @@ public class RobotTeleOp extends LinearOpMode {
 
             // Right bumper = first intake
             intakeFirst.setPower(
-                    gamepad2.right_bumper ? 1.0 : 0.0
+                    gamepad2.right_bumper ? -1.0 : 0.0
             );
 
             // Left bumper = second intake
@@ -131,8 +183,12 @@ public class RobotTeleOp extends LinearOpMode {
             // CONTROLLER 2: FLOWER MECHANISM
             // =====================================
 
+            // FLOWER MECHANISM (NOT WIRED YET)
+
+            /*
             // Y = move up
             // A = move down
+
             if (gamepad2.y) {
                 flowerMotor.setPower(0.5);
             } else if (gamepad2.a) {
@@ -140,21 +196,26 @@ public class RobotTeleOp extends LinearOpMode {
             } else {
                 flowerMotor.setPower(0.0);
             }
+            */
 
             // =====================================
             // SHOOTER RPM TELEMETRY
             // =====================================
 
-            // Read actual motor RPM
+            // LEFT SHOOTER (NOT WIRED YET)
+
+            /*
             double leftActualRPM =
                     (leftShooter.getVelocity() / TICKS_PER_REV) * 60.0;
 
-            double rightActualRPM =
-                    (rightShooter.getVelocity() / TICKS_PER_REV) * 60.0;
-
-            // Display target and actual RPM
             telemetry.addData("Left Target RPM", "%.0f", leftTargetRPM);
             telemetry.addData("Left Actual RPM", "%.0f", leftActualRPM);
+            */
+
+            // RIGHT SHOOTER (CONNECTED)
+
+            double rightActualRPM =
+                    (rightShooter.getVelocity() / TICKS_PER_REV) * 60.0;
 
             telemetry.addData("Right Target RPM", "%.0f", rightTargetRPM);
             telemetry.addData("Right Actual RPM", "%.0f", rightActualRPM);
@@ -168,12 +229,25 @@ public class RobotTeleOp extends LinearOpMode {
 
         driveCommand.end();
 
+        // LEFT SHOOTER (NOT WIRED YET)
+
+        /*
         leftShooter.setPower(0);
+        */
+
+        // RIGHT SHOOTER
+
         rightShooter.setPower(0);
+
+        // INTAKES
 
         intakeFirst.setPower(0);
         intakeSecond.setPower(0);
 
+        // FLOWER MECHANISM (NOT WIRED YET)
+
+        /*
         flowerMotor.setPower(0);
+        */
     }
 }
