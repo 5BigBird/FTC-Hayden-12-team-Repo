@@ -69,7 +69,6 @@ public class RobotTeleOp extends LinearOpMode {
         // =====================================
 
         // LEFT SHOOTER (NOT WIRED YET)
-        // Uncomment this section when the motor is connected.
 
         /*
         DcMotorEx leftShooter =
@@ -87,7 +86,9 @@ public class RobotTeleOp extends LinearOpMode {
 
         DcMotor intakeFirst =
                 hardwareMap.get(DcMotor.class, "intake_first");
+
         intakeFirst.setDirection(DcMotor.Direction.REVERSE);
+
         DcMotor intakeSecond =
                 hardwareMap.get(DcMotor.class, "intake_second");
 
@@ -96,7 +97,6 @@ public class RobotTeleOp extends LinearOpMode {
         // =====================================
 
         // FLOWER MECHANISM (NOT WIRED YET)
-        // Uncomment this section when the motor is connected.
 
         /*
         DcMotor flowerMotor =
@@ -169,15 +169,29 @@ public class RobotTeleOp extends LinearOpMode {
             // CONTROLLER 2: INTAKES
             // =====================================
 
-            // Right bumper = first intake
-            intakeFirst.setPower(
-                    gamepad2.right_bumper ? 1.0 : 0.0
-            );
+            // FIRST INTAKE
+            // Right bumper = forward
+            // Right trigger = reverse
 
-            // Left bumper = second intake
-            intakeSecond.setPower(
-                    gamepad2.left_bumper ? 1.0 : 0.0
-            );
+            if (gamepad2.right_bumper) {
+                intakeFirst.setPower(1.0);
+            } else if (gamepad2.right_trigger > 0.1) {
+                intakeFirst.setPower(-1.0);
+            } else {
+                intakeFirst.setPower(0.0);
+            }
+
+            // SECOND INTAKE
+            // Left bumper = forward
+            // Left trigger = reverse
+
+            if (gamepad2.left_bumper) {
+                intakeSecond.setPower(1.0);
+            } else if (gamepad2.left_trigger > 0.1) {
+                intakeSecond.setPower(-1.0);
+            } else {
+                intakeSecond.setPower(0.0);
+            }
 
             // =====================================
             // CONTROLLER 2: FLOWER MECHANISM
