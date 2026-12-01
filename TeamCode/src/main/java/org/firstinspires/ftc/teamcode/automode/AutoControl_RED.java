@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 
 @Autonomous(name="Luc full auto v1", group="Auto")
 
-public class AutoControl extends LinearOpMode {
+public class AutoControl_RED extends LinearOpMode {
     final double DESIRED_DISTANCE = 30.0; //  this is how close the camera should get to the target (inches)
 
     //  Set the GAIN constants to control the relationship between the measured position error, and how much power is
@@ -47,7 +47,11 @@ public class AutoControl extends LinearOpMode {
     private DcMotor backRightDrive;
     private static final boolean USE_WEBCAM = true;
     private final int DESIRED_TAG_ID = -1;    // The tag you want to approach, or set to -1 for ANY tag.
-    private final String DESIRED_CLUSTER_NAME = null; // The cluster name you want to approach, or set null for ANY cluster.
+    private final String DESIRED_CLUSTER_NAME = "36h11"; // The cluster name you want to approach, or set null for ANY cluster.
+    private boolean readyToShoot;
+    private DcMotor intakeFirst;
+
+    private DcMotor intakeSecond;
     private final double PI = 3.1415926535;
     private VisionPortal visionPortal;
     private AprilTagProcessor aprilTag;
@@ -84,11 +88,13 @@ public class AutoControl extends LinearOpMode {
         if (USE_WEBCAM)
             setManualExposure(6, 250);  // Use low exposure time to reduce motion blur
 
+        // intake settings
+        intakeFirst = hardwareMap.get(DcMotor.class, "intake_first");
+        intakeSecond = hardwareMap.get(DcMotor.class, "intake_second");
 
         // shooter settings
         DcMotorEx leftShooter = hardwareMap.get(DcMotorEx.class, "left_shooter");
         DcMotorEx rightShooter = hardwareMap.get(DcMotorEx.class, "right_shooter");
-        DcMotor intakeMotor = hardwareMap.get(DcMotor.class, "intake_motor");
 
         leftShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -99,8 +105,7 @@ public class AutoControl extends LinearOpMode {
         waitForStart();
 
         // Pre-spin flywheels while aligning to AprilTag
-        spinShooter(leftShooter, rightShooter, TARGET_SHOOTER_VELO);
-        boolean readyToShoot = false;
+        readyToShoot = false;
 
         // Wait for driver to press start
         telemetry.addData("Camera preview on/off", "3 dots, Camera Stream");
@@ -165,11 +170,12 @@ public class AutoControl extends LinearOpMode {
         }
 
         // --- SHOOTING SEQUENCE ---
-        if (opModeIsActive() && readyToShoot) {
+        if (readyToShoot) {
             // Wait up to 2 seconds for flywheels to reach full speed
+            intakeFirst.setPower(-1);
+            intakeSecond.setPower(1);
             long spinupDeadline = System.currentTimeMillis() + 2000;
-            while (opModeIsActive() && !isShooterReady(leftShooter, rightShooter, TARGET_SHOOTER_VELO)
-                    && System.currentTimeMillis() < spinupDeadline) {
+            while (opModeIsActive() && readyToShoot && System.currentTimeMillis() < spinupDeadline) {
                 telemetry.addData("Status", "Revving shooter...");
                 telemetry.update();
                 sleep(10);
@@ -177,21 +183,16 @@ public class AutoControl extends LinearOpMode {
 
             // Feed game pieces into the spinning wheels
             long shootEnd = System.currentTimeMillis() + SHOOT_DURATION_MS;
-            while (opModeIsActive() && System.currentTimeMillis() < shootEnd) {
-                // Pause intake briefly if wheel speed dips too much between shots
-                if (isShooterReady(leftShooter, rightShooter, TARGET_SHOOTER_VELO)) {
-                    intakeMotor.setPower(FEED_POWER);
-                } else {
-                    intakeMotor.setPower(0);
-                }
-                telemetry.addData("Status", "Firing!");
-                telemetry.update();
-                sleep(10);
-            }
+            telemetry.addData("Status", "Firing!");
+            telemetry.update();
+            sleep(10);
         }
 
         // Clean shutdown
-        stopShooter(leftShooter, rightShooter, intakeMotor);
+        leftShooter.setPower(0);
+        rightShooter.setPower(0);
+        intakeFirst.setPower(0);
+        intakeSecond.setPower(0);
         stopDriving();
 
 // Ensure motors are completely stopped when OpMode finishes
@@ -227,8 +228,8 @@ public class AutoControl extends LinearOpMode {
     private void telemetryAprilTag() {
 
         List<AprilTagDetection> currentDetections = aprilTag.getDetections();
-        telemetry.addData("# AprilTags Detected", currentDetections.size());
-
+        telemetry.addData("# of AprilTags Detected", currentDetections.size());
+        telemetry.addData("April tags: ", currentDetections.toString());
         // Step through the list of detections and display info for each one.
         for (AprilTagDetection detection : currentDetections) {
             if (detection instanceof AprilTagSingleDetection) {
@@ -293,47 +294,24 @@ public class AutoControl extends LinearOpMode {
             sleep(20);
         }
     }
-    public double[] get_shoot_pos_adjustment(double[] distToAprilTag, double angle) {
-        double shooterAngle = Math.toRadians(55); // angle in degrees from the horizontal
-        double initVelo = 2; // (m/s)
-        double VeloX = Math.cos(shooterAngle) * initVelo;
-        double initVeloY = Math.sin(shooterAngle) * initVelo;
-        double d_y = distToAprilTag[1];
-        double accel = -9.8;
-        // WHAT I KNOW:
-        // accel
-        // delta x and y
-        // start velocity x
-        double t = (-1 * initVeloY + Math.sqrt((initVeloY * initVeloY) - (4 * (accel / 2) * d_y))) / accel; // this is how long the ball needs to be in the air to make it in
+    public void adjustPosToShoot(double[] distToAprilTag) {
+        // in radians
+        double angleToTarget = Math.atan2(distToAprilTag[1], distToAprilTag[0]);
+        double distance = Math.hypot(distToAprilTag[0], distToAprilTag[1]);
+        // if the distance is less than 12.7 cm (1/4 width of hive) away from center, adjust to it
+        if (distance > 12.7) {
 
-        double d_x = (VeloX * t); // this is where I want to be
+        } else {
 
-
-        double[] adjustment = new double[2];
-
-        adjustment[0] = d_x - distToAprilTag[0];
+        }
 
         // Calculate centrifugal forces on the ball given by the motor spinning the cannon to achieve
         // a high enough initial velocity that doesn't go too high or low (perhaps in the middle)
 
         // account for robot velocity? maybe a future thing, who knows
-        return adjustment;
-    }
-    private void spinShooter(DcMotorEx left, DcMotorEx right, double targetVelo) {
-        left.setVelocity(targetVelo);
-        right.setVelocity(targetVelo);
+
     }
 
-    private boolean isShooterReady(DcMotorEx left, DcMotorEx right, double targetVelo) {
-        return Math.abs(left.getVelocity() - targetVelo) <= VELO_TOLERANCE &&
-                Math.abs(right.getVelocity() - targetVelo) <= VELO_TOLERANCE;
-    }
-
-    private void stopShooter(DcMotorEx left, DcMotorEx right, DcMotor intake) {
-        left.setVelocity(0);
-        right.setVelocity(0);
-        intake.setPower(0);
-    }
     public void driveForward(double power) { // go forwards
         frontLeftDrive.setPower(power);
         frontRightDrive.setPower(power);
@@ -347,6 +325,7 @@ public class AutoControl extends LinearOpMode {
         backLeftDrive.setPower(-power);
         backRightDrive.setPower(-power);
     }
+    // RADIANS
     public void driveAngular(double power, double angle) { // angle will be 0 at forwards,
         // rotate left will be 90 degrees
         double velocity_x = power * Math.sin(angle);

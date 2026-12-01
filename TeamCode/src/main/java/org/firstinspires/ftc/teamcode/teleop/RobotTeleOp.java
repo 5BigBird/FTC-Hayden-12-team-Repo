@@ -87,7 +87,7 @@ public class RobotTeleOp extends LinearOpMode {
 
         DcMotor intakeFirst =
                 hardwareMap.get(DcMotor.class, "intake_first");
-
+        intakeFirst.setDirection(DcMotor.Direction.REVERSE);
         DcMotor intakeSecond =
                 hardwareMap.get(DcMotor.class, "intake_second");
 
@@ -171,7 +171,7 @@ public class RobotTeleOp extends LinearOpMode {
 
             // Right bumper = first intake
             intakeFirst.setPower(
-                    gamepad2.right_bumper ? -1.0 : 0.0
+                    gamepad2.right_bumper ? 1.0 : 0.0
             );
 
             // Left bumper = second intake
