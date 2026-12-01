@@ -60,7 +60,7 @@ public class RobotTeleOp extends LinearOpMode {
         DriveCommand driveCommand = new DriveCommand(
                 drive,
                 () -> -gamepad1.left_stick_y,
-                () -> gamepad1.left_stick_x,
+                () -> gamepad1.left_stick_x * -1,
                 () -> gamepad1.right_stick_x
         );
 
