@@ -19,7 +19,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-@Autonomous(name="Luc full auto test v1", group="Auto")
+@Autonomous(name="Luc full auto v1", group="Auto")
 
 public class AutoControl extends LinearOpMode {
     final double DESIRED_DISTANCE = 30.0; //  this is how close the camera should get to the target (inches)
