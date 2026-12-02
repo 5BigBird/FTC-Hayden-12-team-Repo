@@ -5,7 +5,6 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-// import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.commands.DriveCommand;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
@@ -65,14 +64,12 @@ public class RobotTeleOp extends LinearOpMode {
         rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Left shooter (not wired yet)
-        /*
+        // Initialize left shooter
         DcMotorEx leftShooter =
                 hardwareMap.get(DcMotorEx.class, "left_shooter");
 
         leftShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        */
 
         // Initialize intakes
         DcMotor intakeFirst =
@@ -82,12 +79,6 @@ public class RobotTeleOp extends LinearOpMode {
 
         DcMotor intakeSecond =
                 hardwareMap.get(DcMotor.class, "intake_second");
-
-        // Flower servo (not wired yet)
-        /*
-        Servo flowerServo =
-                hardwareMap.get(Servo.class, "flower_servo");
-        */
 
         telemetry.addLine("Robot Initialized");
         telemetry.update();
@@ -118,8 +109,7 @@ public class RobotTeleOp extends LinearOpMode {
 
             rightShooter.setVelocity(rightTargetVelocity);
 
-            // Left shooter (not wired yet)
-            /*
+            // Left shooter
             double leftTargetRPM =
                     joystickToRPM(-gamepad2.left_stick_y);
 
@@ -127,7 +117,6 @@ public class RobotTeleOp extends LinearOpMode {
                     leftTargetRPM * TICKS_PER_REV / 60.0;
 
             leftShooter.setVelocity(leftTargetVelocity);
-            */
 
             // First intake
             if (gamepad2.right_bumper) {
@@ -147,18 +136,12 @@ public class RobotTeleOp extends LinearOpMode {
                 intakeSecond.setPower(0);
             }
 
-            // Flower servo (not wired yet)
-            /*
-            if (gamepad2.y) {
-                flowerServo.setPosition(1.0);
-            } else if (gamepad2.a) {
-                flowerServo.setPosition(0.0);
-            }
-            */
-
             // Telemetry
             double rightActualRPM =
                     (rightShooter.getVelocity() / TICKS_PER_REV) * 60.0;
+
+            double leftActualRPM =
+                    (leftShooter.getVelocity() / TICKS_PER_REV) * 60.0;
 
             telemetry.addData("Park Mode",
                     parkMode ? "ON (30%)" : "OFF (100%)");
@@ -169,6 +152,12 @@ public class RobotTeleOp extends LinearOpMode {
             telemetry.addData("Right Actual RPM",
                     "%.0f", rightActualRPM);
 
+            telemetry.addData("Left Target RPM",
+                    "%.0f", leftTargetRPM);
+
+            telemetry.addData("Left Actual RPM",
+                    "%.0f", leftActualRPM);
+
             telemetry.update();
         }
 
@@ -176,13 +165,9 @@ public class RobotTeleOp extends LinearOpMode {
         drive.stop();
 
         rightShooter.setPower(0);
+        leftShooter.setPower(0);
 
         intakeFirst.setPower(0);
         intakeSecond.setPower(0);
-
-        // Left shooter (not wired yet)
-        /*
-        leftShooter.setPower(0);
-        */
     }
 }
