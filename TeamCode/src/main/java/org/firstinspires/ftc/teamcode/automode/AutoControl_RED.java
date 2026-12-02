@@ -80,11 +80,12 @@ public class AutoControl_RED extends LinearOpMode {
         backRightDrive  = hardwareMap.get(DcMotor.class, "backRight");
 
 
-        // 1. Fix motor directions (Reverse LEFT side, Forward RIGHT side)
-        frontLeftDrive.setDirection(DcMotor.Direction.REVERSE);
+        // 1. Fix motor directions
+        frontLeftDrive.setDirection(DcMotor.Direction.FORWARD);
         backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
-        frontRightDrive.setDirection(DcMotor.Direction.FORWARD);
+        frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
         backRightDrive.setDirection(DcMotor.Direction.FORWARD);
+        
         if (USE_WEBCAM)
             setManualExposure(6, 250);  // Use low exposure time to reduce motion blur
 
@@ -300,9 +301,10 @@ public class AutoControl_RED extends LinearOpMode {
         double distance = Math.hypot(distToAprilTag[0], distToAprilTag[1]);
         // if the distance is less than 12.7 cm (1/4 width of hive) away from center, adjust to it
         if (distance > 12.7) {
-
+            driveAngular(distance, angleToTarget);
+            readyToShoot = false;
         } else {
-
+            readyToShoot = true;
         }
 
         // Calculate centrifugal forces on the ball given by the motor spinning the cannon to achieve
