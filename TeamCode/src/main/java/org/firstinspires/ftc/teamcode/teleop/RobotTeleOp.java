@@ -16,7 +16,7 @@ public class RobotTeleOp extends LinearOpMode {
     // SHOOTER CONSTANTS
     // =====================================
 
-    // Encoder measures the motor shaft before the 3:1 gearbox
+    // Encoder measures motor shaft before 3:1 gearbox
     static final double TICKS_PER_REV = 28.0;
 
     static final double MAX_SHOOTER_RPM = 6000;
@@ -60,7 +60,7 @@ public class RobotTeleOp extends LinearOpMode {
         DriveCommand driveCommand = new DriveCommand(
                 drive,
                 () -> -gamepad1.left_stick_y,
-                () -> gamepad1.left_stick_x * -1,
+                () -> gamepad1.left_stick_x,
                 () -> gamepad1.right_stick_x
         );
 
