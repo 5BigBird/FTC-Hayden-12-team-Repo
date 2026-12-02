@@ -1,3 +1,4 @@
+
 package org.firstinspires.ftc.teamcode.teleop;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
@@ -13,12 +14,19 @@ import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 public class RobotTeleOp extends LinearOpMode {
 
     // Shooter constants
-    static final double TICKS_PER_REV = 28.0; // Encoder measures motor shaft before 3:1 gearbox
+    static final double TICKS_PER_REV = 28.0;
     static final double MAX_SHOOTER_RPM = 6000;
     static final double MIN_SHOOTER_RPM = 2000;
     static final double JOYSTICK_DEADZONE = 0.05;
 
-    // Convert joystick input into a shooter RPM target
+    // Drive sensitivity
+    static final double NORMAL_DRIVE_SPEED = 1.0;
+    static final double PARK_DRIVE_SPEED = 0.30;
+
+    // Park Mode toggle
+    boolean parkMode = false;
+    boolean bButtonReady = true;
+
     public double joystickToRPM(double joystickValue) {
 
         if (Math.abs(joystickValue) < JOYSTICK_DEADZONE) {
@@ -27,8 +35,8 @@ public class RobotTeleOp extends LinearOpMode {
 
         double magnitude = Math.abs(joystickValue);
 
-        return MIN_SHOOTER_RPM +
-                (MAX_SHOOTER_RPM - MIN_SHOOTER_RPM) * magnitude;
+        return MIN_SHOOTER_RPM
+                + (MAX_SHOOTER_RPM - MIN_SHOOTER_RPM) * magnitude;
     }
 
     @Override
@@ -40,9 +48,14 @@ public class RobotTeleOp extends LinearOpMode {
 
         DriveCommand driveCommand = new DriveCommand(
                 drive,
-                () -> -gamepad1.left_stick_y,
-                () -> gamepad1.left_stick_x,
+                () -> -gamepad1.left_stick_y
+                        * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED),
+
+                () -> gamepad1.left_stick_x
+                        * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED),
+
                 () -> gamepad1.right_stick_x
+                        * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED)
         );
 
         // Initialize right shooter
@@ -61,7 +74,7 @@ public class RobotTeleOp extends LinearOpMode {
         leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         */
 
-        // Initialize intake motors
+        // Initialize intakes
         DcMotor intakeFirst =
                 hardwareMap.get(DcMotor.class, "intake_first");
 
@@ -83,17 +96,20 @@ public class RobotTeleOp extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            // -------------------------
-            // CONTROLLER 1: DRIVETRAIN
-            // -------------------------
+            // Park Mode toggle
+            if (gamepad1.b && bButtonReady) {
+                parkMode = !parkMode;
+                bButtonReady = false;
+            }
 
+            if (!gamepad1.b) {
+                bButtonReady = true;
+            }
+
+            // Drivetrain
             driveCommand.execute();
 
-            // -------------------------
-            // CONTROLLER 2: SHOOTERS
-            // -------------------------
-
-            // Right shooter RPM control
+            // Right shooter
             double rightTargetRPM =
                     joystickToRPM(-gamepad2.right_stick_y);
 
@@ -102,7 +118,7 @@ public class RobotTeleOp extends LinearOpMode {
 
             rightShooter.setVelocity(rightTargetVelocity);
 
-            // Left shooter RPM control (not wired yet)
+            // Left shooter (not wired yet)
             /*
             double leftTargetRPM =
                     joystickToRPM(-gamepad2.left_stick_y);
@@ -113,11 +129,7 @@ public class RobotTeleOp extends LinearOpMode {
             leftShooter.setVelocity(leftTargetVelocity);
             */
 
-            // -------------------------
-            // INTAKE CONTROLS
-            // -------------------------
-
-            // First intake: right bumper forward, right trigger reverse
+            // First intake
             if (gamepad2.right_bumper) {
                 intakeFirst.setPower(1.0);
             } else if (gamepad2.right_trigger > 0.1) {
@@ -126,7 +138,7 @@ public class RobotTeleOp extends LinearOpMode {
                 intakeFirst.setPower(0);
             }
 
-            // Second intake: left bumper forward, left trigger reverse
+            // Second intake
             if (gamepad2.left_bumper) {
                 intakeSecond.setPower(1.0);
             } else if (gamepad2.left_trigger > 0.1) {
@@ -135,39 +147,32 @@ public class RobotTeleOp extends LinearOpMode {
                 intakeSecond.setPower(0);
             }
 
-            // -------------------------
-            // FLOWER SERVO (NOT WIRED)
-            // -------------------------
-
+            // Flower servo (not wired yet)
             /*
-            // Y button moves flower mechanism up
             if (gamepad2.y) {
                 flowerServo.setPosition(1.0);
-            }
-
-            // A button moves flower mechanism down
-            else if (gamepad2.a) {
+            } else if (gamepad2.a) {
                 flowerServo.setPosition(0.0);
             }
             */
 
-            // -------------------------
-            // TELEMETRY
-            // -------------------------
-
+            // Telemetry
             double rightActualRPM =
                     (rightShooter.getVelocity() / TICKS_PER_REV) * 60.0;
 
-            telemetry.addData("Right Target RPM", "%.0f", rightTargetRPM);
-            telemetry.addData("Right Actual RPM", "%.0f", rightActualRPM);
+            telemetry.addData("Park Mode",
+                    parkMode ? "ON (30%)" : "OFF (100%)");
+
+            telemetry.addData("Right Target RPM",
+                    "%.0f", rightTargetRPM);
+
+            telemetry.addData("Right Actual RPM",
+                    "%.0f", rightActualRPM);
 
             telemetry.update();
         }
 
-        // -------------------------
-        // STOP MOTORS
-        // -------------------------
-
+        // Stop motors
         drive.stop();
 
         rightShooter.setPower(0);
@@ -175,7 +180,7 @@ public class RobotTeleOp extends LinearOpMode {
         intakeFirst.setPower(0);
         intakeSecond.setPower(0);
 
-        // Left shooter stop (not wired yet)
+        // Left shooter (not wired yet)
         /*
         leftShooter.setPower(0);
         */
