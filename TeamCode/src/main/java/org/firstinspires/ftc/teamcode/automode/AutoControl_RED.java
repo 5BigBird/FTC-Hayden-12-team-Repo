@@ -41,10 +41,10 @@ public class AutoControl_RED extends LinearOpMode {
     final double FEED_POWER          = 0.8;    // Intake/feeder speed
     final long   SHOOT_DURATION_MS   = 2500;   // How long to feed pieces
 
-    private DcMotor frontLeftDrive;
-    private DcMotor frontRightDrive;
-    private DcMotor backLeftDrive;
-    private DcMotor backRightDrive;
+    private DcMotor frontLeft;
+    private DcMotor frontRight;
+    private DcMotor backLeft;
+    private DcMotor backRight;
     private static final boolean USE_WEBCAM = true;
     private final int DESIRED_TAG_ID = -1;    // The tag you want to approach, or set to -1 for ANY tag.
     private final String DESIRED_CLUSTER_NAME = "36h11"; // The cluster name you want to approach, or set null for ANY cluster.
@@ -74,18 +74,23 @@ public class AutoControl_RED extends LinearOpMode {
         telemetry.addData("Camera Connection State", visionPortal.getCameraState());
         telemetry.update(); // Send telemetry packet to Driver Station
 
-        frontLeftDrive  = hardwareMap.get(DcMotor.class, "frontLeft");
-        frontRightDrive = hardwareMap.get(DcMotor.class, "frontRight");
-        backLeftDrive   = hardwareMap.get(DcMotor.class, "backLeft");
-        backRightDrive  = hardwareMap.get(DcMotor.class, "backRight");
+        frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
+        frontRight = hardwareMap.get(DcMotor.class, "frontRight");
+        backLeft = hardwareMap.get(DcMotor.class, "backLeft");
+        backRight = hardwareMap.get(DcMotor.class, "backRight");
 
 
         // 1. Fix motor directions
-        frontLeftDrive.setDirection(DcMotor.Direction.FORWARD);
-        backLeftDrive.setDirection(DcMotor.Direction.REVERSE);
-        frontRightDrive.setDirection(DcMotor.Direction.REVERSE);
-        backRightDrive.setDirection(DcMotor.Direction.FORWARD);
-        
+        frontLeft.setDirection(DcMotor.Direction.FORWARD);
+        backLeft.setDirection(DcMotor.Direction.REVERSE);
+        frontRight.setDirection(DcMotor.Direction.REVERSE);
+        backRight.setDirection(DcMotor.Direction.FORWARD);
+
+        frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+
         if (USE_WEBCAM)
             setManualExposure(6, 250);  // Use low exposure time to reduce motion blur
 
@@ -103,7 +108,6 @@ public class AutoControl_RED extends LinearOpMode {
         rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         rightShooter.setDirection(DcMotor.Direction.REVERSE); // Flip to leftShooter if needed
-        waitForStart();
 
         // Pre-spin flywheels while aligning to AprilTag
         readyToShoot = false;
@@ -148,20 +152,28 @@ public class AutoControl_RED extends LinearOpMode {
                 }
             }
 
+            // if the target is found
             if (targetFound) {
                 double rangeError = targetRange - DESIRED_DISTANCE;
+                double yawError   = targetYaw;     // Angle to square up with the tag
+                double turnError  = targetBearing; // Angle to point the camera at the tag
 
-                if (Math.abs(rangeError) < 1.5 && Math.abs(targetBearing) < 2.0) {
+                // Stop and shoot once within 1.5 inches and 2 degrees of the target
+                if (Math.abs(rangeError) < 1.5 && Math.abs(turnError) < 2.0 && Math.abs(yawError) < 3.0) {
                     stopDriving();
                     readyToShoot = true;
                     break; // Exit alignment loop to shoot
                 }
 
-                drive = Range.clip(rangeError * SPEED_GAIN, -MAX_AUTO_SPEED, MAX_AUTO_SPEED);
-                angle = Math.toRadians(targetBearing); // driveAngular uses Math.sin/cos
-                driveAngular(drive, angle);
+                // find the new error and then move towards it
+                double forward = Range.clip(rangeError * SPEED_GAIN, -MAX_AUTO_SPEED, MAX_AUTO_SPEED);
+                double strafe  = Range.clip(yawError * STRAFE_GAIN, -MAX_AUTO_STRAFE, MAX_AUTO_STRAFE);
+                double turn    = Range.clip(turnError * TURN_GAIN, -MAX_AUTO_TURN, MAX_AUTO_TURN);
+
+                driveMecanum(forward, strafe, turn);
             } else {
-                stopDriving();
+                // Slowly rotate to search if the tag isn't visible yet
+                driveMecanum(0, 0, 0.2);
             }
 
             telemetry.addData("Left Velo", leftShooter.getVelocity());
@@ -172,21 +184,30 @@ public class AutoControl_RED extends LinearOpMode {
 
         // --- SHOOTING SEQUENCE ---
         if (readyToShoot) {
-            // Wait up to 2 seconds for flywheels to reach full speed
-            intakeFirst.setPower(-1);
-            intakeSecond.setPower(1);
+            // 1. Start spinning the shooter flywheels ONLY
+            leftShooter.setVelocity(TARGET_SHOOTER_VELO);
+            rightShooter.setVelocity(TARGET_SHOOTER_VELO);
+
+            // 2. Wait up to 2 seconds for flywheels to reach speed
             long spinupDeadline = System.currentTimeMillis() + 2000;
-            while (opModeIsActive() && readyToShoot && System.currentTimeMillis() < spinupDeadline) {
+            while (opModeIsActive() && System.currentTimeMillis() < spinupDeadline) {
                 telemetry.addData("Status", "Revving shooter...");
+                telemetry.addData("Left Velo", leftShooter.getVelocity());
+                telemetry.addData("Right Velo", rightShooter.getVelocity());
                 telemetry.update();
                 sleep(10);
             }
 
-            // Feed game pieces into the spinning wheels
+            // 3. Feed game pieces into the spinning wheels for SHOOT_DURATION_MS
+            intakeFirst.setPower(-1);
+            intakeSecond.setPower(1);
             long shootEnd = System.currentTimeMillis() + SHOOT_DURATION_MS;
-            telemetry.addData("Status", "Firing!");
-            telemetry.update();
-            sleep(10);
+
+            while (opModeIsActive() && System.currentTimeMillis() < shootEnd) {
+                telemetry.addData("Status", "Firing!");
+                telemetry.update();
+                sleep(10);
+            }
         }
 
         // Clean shutdown
@@ -197,7 +218,7 @@ public class AutoControl_RED extends LinearOpMode {
         stopDriving();
 
 // Ensure motors are completely stopped when OpMode finishes
-        driveAngular(0, 0);
+        driveMecanum(0, 0, 0);
 
     }
     private void initAprilTag() {
@@ -295,53 +316,56 @@ public class AutoControl_RED extends LinearOpMode {
             sleep(20);
         }
     }
-    public void adjustPosToShoot(double[] distToAprilTag) {
-        // in radians
-        double angleToTarget = Math.atan2(distToAprilTag[1], distToAprilTag[0]);
-        double distance = Math.hypot(distToAprilTag[0], distToAprilTag[1]);
-        // if the distance is less than 12.7 cm (1/4 width of hive) away from center, adjust to it
-        if (distance > 12.7) {
-            driveAngular(distance, angleToTarget);
-            readyToShoot = false;
-        } else {
-            readyToShoot = true;
-        }
 
-        // Calculate centrifugal forces on the ball given by the motor spinning the cannon to achieve
-        // a high enough initial velocity that doesn't go too high or low (perhaps in the middle)
-
-        // account for robot velocity? maybe a future thing, who knows
-
-    }
 
     public void driveForward(double power) { // go forwards
-        frontLeftDrive.setPower(power);
-        frontRightDrive.setPower(power);
-        backLeftDrive.setPower(power);
-        backRightDrive.setPower(power);
+        frontLeft.setPower(power);
+        frontRight.setPower(power);
+        backLeft.setPower(power);
+        backRight.setPower(power);
     }
 
     public void driveBackward(double power) { // go backwards
-        frontLeftDrive.setPower(-power);
-        frontRightDrive.setPower(-power);
-        backLeftDrive.setPower(-power);
-        backRightDrive.setPower(-power);
+        frontLeft.setPower(-power);
+        frontRight.setPower(-power);
+        backLeft.setPower(-power);
+        backRight.setPower(-power);
     }
     // RADIANS
     public void driveAngular(double power, double angle) { // angle will be 0 at forwards,
         // rotate left will be 90 degrees
         double velocity_x = power * Math.sin(angle);
         double velocity_y = power * Math.cos(angle);
-        frontLeftDrive.setPower(velocity_x + velocity_y);
-        frontRightDrive.setPower(-1 * (velocity_x - velocity_y));
-        backLeftDrive.setPower(velocity_x + velocity_y);
-        backRightDrive.setPower(-1 * (velocity_x - velocity_y));
+        frontLeft.setPower(velocity_x + velocity_y);
+        frontRight.setPower(-1 * (velocity_x - velocity_y));
+        backLeft.setPower(velocity_x + velocity_y);
+        backRight.setPower(-1 * (velocity_x - velocity_y));
     }
     public void stopDriving() {
-        frontLeftDrive.setPower(0);
-        frontRightDrive.setPower(0);
-        backLeftDrive.setPower(0);
-        backRightDrive.setPower(0);
+        frontLeft.setPower(0);
+        frontRight.setPower(0);
+        backLeft.setPower(0);
+        backRight.setPower(0);
+    }
+    public void driveMecanum(double forward, double strafe, double turn) {
+        double fl = forward + strafe - turn;
+        double fr = forward - strafe + turn;
+        double bl = forward - strafe - turn;
+        double br = forward + strafe + turn;
+
+        // Normalize wheel powers so none exceed 1.0
+        double max = Math.max(Math.abs(fl), Math.max(Math.abs(fr), Math.max(Math.abs(bl), Math.abs(br))));
+        if (max > 1.0) {
+            fl /= max;
+            fr /= max;
+            bl /= max;
+            br /= max;
+        }
+
+        frontLeft.setPower(fl);
+        frontRight.setPower(fr);
+        backLeft.setPower(bl);
+        backRight.setPower(br);
     }
 
 }
