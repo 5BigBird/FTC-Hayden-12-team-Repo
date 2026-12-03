@@ -15,7 +15,6 @@ public class RobotTeleOp extends LinearOpMode {
     // Shooter configuration
     private static final double TICKS_PER_REV = 28.0;
 
-    private static final double RIGHT_MAX_SHOOTER_RPM = 6000.0;
     private static final double LEFT_MAX_SHOOTER_RPM = 2500.0;
     private static final double MIN_SHOOTER_RPM = 2000.0;
 
@@ -34,13 +33,6 @@ public class RobotTeleOp extends LinearOpMode {
 
     // Button edge detection
     private boolean previousParkButton = false;
-    private boolean previousFarButton = false;
-    private boolean previousCloseButton = false;
-    private boolean previousMidButton = false;
-
-    // Shooter targets
-    private double leftTargetRPM = 0.0;
-    private double rightTargetRPM = 0.0;
 
     private double joystickToRPM(double joystickValue, double maxRPM) {
 
@@ -82,11 +74,11 @@ public class RobotTeleOp extends LinearOpMode {
         );
 
         // Initialize right shooter
-        DcMotorEx rightShooter =
-                hardwareMap.get(DcMotorEx.class, "right_shooter");
+        // DcMotorEx rightShooter =
+        //         hardwareMap.get(DcMotorEx.class, "right_shooter");
 
-        rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        // rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+        // rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
         // Initialize left shooter
         DcMotorEx leftShooter =
@@ -124,40 +116,25 @@ public class RobotTeleOp extends LinearOpMode {
 
             previousParkButton = parkPressed;
 
-            // Far shooter preset
-            boolean farPressed = gamepad1.x;
-
-            if (farPressed && !previousFarButton) {
-                leftTargetRPM = FAR_PRESET_RPM;
-                rightTargetRPM = FAR_PRESET_RPM;
-            }
-
-            previousFarButton = farPressed;
-
-            // Close shooter preset
-            boolean closePressed = gamepad1.y;
-
-            if (closePressed && !previousCloseButton) {
-                leftTargetRPM = CLOSE_PRESET_RPM;
-                rightTargetRPM = CLOSE_PRESET_RPM;
-            }
-
-            previousCloseButton = closePressed;
-
-            // Mid shooter preset
-            boolean midPressed = gamepad2.b;
-
-            if (midPressed && !previousMidButton) {
-                leftTargetRPM = MID_PRESET_RPM;
-                rightTargetRPM = MID_PRESET_RPM;
-            }
-
-            previousMidButton = midPressed;
-
             // Drivetrain
             driveCommand.execute();
 
-            // Manual left shooter control
+            // Shooter target RPM reset every frame
+            double leftTargetRPM = 0.0;
+
+            // Preset buttons: active only while held down (affects left shooter ONLY)
+            if (gamepad1.x) {
+                // Far shooter preset
+                leftTargetRPM = FAR_PRESET_RPM;
+            } else if (gamepad1.y) {
+                // Close shooter preset
+                leftTargetRPM = CLOSE_PRESET_RPM;
+            } else if (gamepad2.b) {
+                // Mid shooter preset
+                leftTargetRPM = MID_PRESET_RPM;
+            }
+
+            // Manual left shooter control (override or set shooter when active)
             if (Math.abs(gamepad2.left_stick_y) >= JOYSTICK_DEADZONE) {
                 leftTargetRPM = joystickToRPM(
                         -gamepad2.left_stick_y,
@@ -165,22 +142,12 @@ public class RobotTeleOp extends LinearOpMode {
                 );
             }
 
-            // Manual right shooter control
-            if (Math.abs(gamepad2.right_stick_y) >= JOYSTICK_DEADZONE) {
-                rightTargetRPM = joystickToRPM(
-                        -gamepad2.right_stick_y,
-                        RIGHT_MAX_SHOOTER_RPM
-                );
+            // Apply shooter velocity (shut off power if target is 0)
+            if (leftTargetRPM > 0.0) {
+                leftShooter.setVelocity(rpmToTicksPerSecond(leftTargetRPM));
+            } else {
+                leftShooter.setPower(0.0);
             }
-
-            // Apply shooter velocities
-            leftShooter.setVelocity(
-                    rpmToTicksPerSecond(leftTargetRPM)
-            );
-
-            rightShooter.setVelocity(
-                    rpmToTicksPerSecond(rightTargetRPM)
-            );
 
             // First intake
             if (gamepad2.right_bumper) {
@@ -219,18 +186,6 @@ public class RobotTeleOp extends LinearOpMode {
             );
 
             telemetry.addData(
-                    "Right Target RPM",
-                    "%.0f",
-                    rightTargetRPM
-            );
-
-            telemetry.addData(
-                    "Right Actual RPM",
-                    "%.0f",
-                    getActualRPM(rightShooter)
-            );
-
-            telemetry.addData(
                     "First Intake",
                     gamepad2.right_bumper ? "Forward"
                             : gamepad2.right_trigger > 0.1 ? "Reverse" : "Off"
@@ -249,7 +204,6 @@ public class RobotTeleOp extends LinearOpMode {
         drive.stop();
 
         leftShooter.setPower(0.0);
-        rightShooter.setPower(0.0);
 
         intakeFirst.setPower(0.0);
         intakeSecond.setPower(0.0);
