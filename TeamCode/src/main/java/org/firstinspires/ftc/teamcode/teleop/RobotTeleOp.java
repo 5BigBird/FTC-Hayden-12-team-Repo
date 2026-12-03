@@ -30,8 +30,6 @@ public class RobotTeleOp extends LinearOpMode {
     private static final double PARK_DRIVE_SPEED = 0.30;
 
     private boolean parkMode = false;
-
-    // Button edge detection
     private boolean previousParkButton = false;
 
     private double joystickToRPM(double joystickValue, double maxRPM) {
@@ -73,13 +71,6 @@ public class RobotTeleOp extends LinearOpMode {
                         * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED)
         );
 
-        // Initialize right shooter
-        // DcMotorEx rightShooter =
-        //         hardwareMap.get(DcMotorEx.class, "right_shooter");
-
-        // rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        // rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
         // Initialize left shooter
         DcMotorEx leftShooter =
                 hardwareMap.get(DcMotorEx.class, "left_shooter");
@@ -119,22 +110,19 @@ public class RobotTeleOp extends LinearOpMode {
             // Drivetrain
             driveCommand.execute();
 
-            // Shooter target RPM reset every frame
+            // Shooter target RPM
             double leftTargetRPM = 0.0;
 
-            // Preset buttons: active only while held down (affects left shooter ONLY)
+            // Shooter presets
             if (gamepad1.x) {
-                // Far shooter preset
                 leftTargetRPM = FAR_PRESET_RPM;
-            } else if (gamepad1.y) {
-                // Close shooter preset
-                leftTargetRPM = CLOSE_PRESET_RPM;
-            } else if (gamepad2.b) {
-                // Mid shooter preset
+            } else if (gamepad2.dpad_down) {
                 leftTargetRPM = MID_PRESET_RPM;
+            } else if (gamepad1.y) {
+                leftTargetRPM = CLOSE_PRESET_RPM;
             }
 
-            // Manual left shooter control (override or set shooter when active)
+            // Manual left shooter control overrides presets
             if (Math.abs(gamepad2.left_stick_y) >= JOYSTICK_DEADZONE) {
                 leftTargetRPM = joystickToRPM(
                         -gamepad2.left_stick_y,
@@ -142,9 +130,11 @@ public class RobotTeleOp extends LinearOpMode {
                 );
             }
 
-            // Apply shooter velocity (shut off power if target is 0)
+            // Apply shooter velocity
             if (leftTargetRPM > 0.0) {
-                leftShooter.setVelocity(rpmToTicksPerSecond(leftTargetRPM));
+                leftShooter.setVelocity(
+                        rpmToTicksPerSecond(leftTargetRPM)
+                );
             } else {
                 leftShooter.setPower(0.0);
             }
