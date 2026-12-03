@@ -1,10 +1,10 @@
-
 package org.firstinspires.ftc.teamcode.teleop;
 
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+// import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.commands.DriveCommand;
 import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
@@ -31,16 +31,20 @@ public class RobotTeleOp extends LinearOpMode {
     private boolean parkMode = false;
     private boolean previousParkButton = false;
 
-    private double joystickToRPM(double joystickValue, double maxRPM) {
+    /*
+    // Flower servo position tracking
+    private double flowerPosition = 0.0;
+    private static final double SERVO_SPEED = 0.02;
+    */
 
+    private double joystickToRPM(double joystickValue, double maxRPM) {
         double magnitude = Math.abs(joystickValue);
 
         if (magnitude < JOYSTICK_DEADZONE) {
             return 0.0;
         }
 
-        return MIN_SHOOTER_RPM
-                + (maxRPM - MIN_SHOOTER_RPM) * magnitude;
+        return MIN_SHOOTER_RPM + (maxRPM - MIN_SHOOTER_RPM) * magnitude;
     }
 
     private double rpmToTicksPerSecond(double rpm) {
@@ -60,34 +64,28 @@ public class RobotTeleOp extends LinearOpMode {
 
         DriveCommand driveCommand = new DriveCommand(
                 drive,
-                () -> -gamepad1.left_stick_y
-                        * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED),
-
-                () -> gamepad1.left_stick_x
-                        * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED),
-
-                () -> gamepad1.right_stick_x
-                        * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED)
+                () -> -gamepad1.left_stick_y * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED),
+                () -> gamepad1.left_stick_x * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED),
+                () -> gamepad1.right_stick_x * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED)
         );
 
         // Initialize left shooter
-        DcMotorEx leftShooter =
-                hardwareMap.get(DcMotorEx.class, "left_shooter");
-
+        DcMotorEx leftShooter = hardwareMap.get(DcMotorEx.class, "left_shooter");
         leftShooter.setDirection(DcMotor.Direction.REVERSE);
         leftShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Initialize first intake
-        DcMotor intakeFirst =
-                hardwareMap.get(DcMotor.class, "intake_first");
+        /*
+        // Initialize flower positional servo
+        Servo flowerServo = hardwareMap.get(Servo.class, "flower_servo");
+        */
 
+        // Initialize first intake
+        DcMotor intakeFirst = hardwareMap.get(DcMotor.class, "intake_first");
         intakeFirst.setDirection(DcMotor.Direction.FORWARD);
 
         // Initialize second intake
-        DcMotor intakeSecond =
-                hardwareMap.get(DcMotor.class, "intake_second");
-
+        DcMotor intakeSecond = hardwareMap.get(DcMotor.class, "intake_second");
         intakeSecond.setDirection(DcMotor.Direction.REVERSE);
 
         telemetry.addLine("Robot Initialized");
@@ -108,6 +106,18 @@ public class RobotTeleOp extends LinearOpMode {
 
             // Drivetrain
             driveCommand.execute();
+
+            /*
+            // Flower mechanism incremental control
+            if (gamepad1.dpad_up) {
+                flowerPosition += SERVO_SPEED;
+            } else if (gamepad1.dpad_down) {
+                flowerPosition -= SERVO_SPEED;
+            }
+
+            flowerPosition = Math.max(0.0, Math.min(1.0, flowerPosition));
+            flowerServo.setPosition(flowerPosition);
+            */
 
             // Shooter target RPM
             double leftTargetRPM = 0.0;
@@ -160,6 +170,14 @@ public class RobotTeleOp extends LinearOpMode {
                     parkMode ? "ON (30%)" : "OFF (100%)"
             );
 
+            /*
+            telemetry.addData(
+                    "Flower Servo Position",
+                    "%.2f",
+                    flowerPosition
+            );
+            */
+
             telemetry.addData(
                     "Left Target RPM",
                     "%.0f",
@@ -189,9 +207,7 @@ public class RobotTeleOp extends LinearOpMode {
 
         // Stop all motors
         drive.stop();
-
         leftShooter.setPower(0.0);
-
         intakeFirst.setPower(0.0);
         intakeSecond.setPower(0.0);
     }
