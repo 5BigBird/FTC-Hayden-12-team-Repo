@@ -12,30 +12,44 @@ import org.firstinspires.ftc.teamcode.subsystems.DriveSubsystem;
 @TeleOp(name = "Main TeleOp", group = "TeleOp")
 public class RobotTeleOp extends LinearOpMode {
 
-    // Shooter constants
-    static final double TICKS_PER_REV = 28.0;
-    static final double MAX_SHOOTER_RPM = 6000;
-    static final double MIN_SHOOTER_RPM = 2000;
-    static final double JOYSTICK_DEADZONE = 0.05;
+    // Shooter configuration
+    private static final double TICKS_PER_REV = 28.0;
 
-    // Drive sensitivity
-    static final double NORMAL_DRIVE_SPEED = 1.0;
-    static final double PARK_DRIVE_SPEED = 0.30;
+    private static final double LEFT_MAX_SHOOTER_RPM = 2500.0;
+    private static final double MIN_SHOOTER_RPM = 2000.0;
 
-    // Park Mode toggle
-    boolean parkMode = false;
-    boolean bButtonReady = true;
+    private static final double JOYSTICK_DEADZONE = 0.05;
 
-    public double joystickToRPM(double joystickValue) {
+    // Shooter presets
+    private static final double FAR_PRESET_RPM = 3750.0;
+    private static final double MID_PRESET_RPM = 3250.0;
+    private static final double CLOSE_PRESET_RPM = 2250.0;
 
-        if (Math.abs(joystickValue) < JOYSTICK_DEADZONE) {
-            return 0;
-        }
+    // Drivetrain configuration
+    private static final double NORMAL_DRIVE_SPEED = 1.0;
+    private static final double PARK_DRIVE_SPEED = 0.30;
+
+    private boolean parkMode = false;
+    private boolean previousParkButton = false;
+
+    private double joystickToRPM(double joystickValue, double maxRPM) {
 
         double magnitude = Math.abs(joystickValue);
 
+        if (magnitude < JOYSTICK_DEADZONE) {
+            return 0.0;
+        }
+
         return MIN_SHOOTER_RPM
-                + (MAX_SHOOTER_RPM - MIN_SHOOTER_RPM) * magnitude;
+                + (maxRPM - MIN_SHOOTER_RPM) * magnitude;
+    }
+
+    private double rpmToTicksPerSecond(double rpm) {
+        return rpm * TICKS_PER_REV / 60.0;
+    }
+
+    private double getActualRPM(DcMotorEx motor) {
+        return motor.getVelocity() / TICKS_PER_REV * 60.0;
     }
 
     @Override
@@ -57,28 +71,25 @@ public class RobotTeleOp extends LinearOpMode {
                         * (parkMode ? PARK_DRIVE_SPEED : NORMAL_DRIVE_SPEED)
         );
 
-        // Initialize right shooter
-        DcMotorEx rightShooter =
-                hardwareMap.get(DcMotorEx.class, "right_shooter");
-
-        rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
-        rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
         // Initialize left shooter
         DcMotorEx leftShooter =
                 hardwareMap.get(DcMotorEx.class, "left_shooter");
 
+        leftShooter.setDirection(DcMotor.Direction.REVERSE);
         leftShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         leftShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        // Initialize intakes
+        // Initialize first intake
         DcMotor intakeFirst =
                 hardwareMap.get(DcMotor.class, "intake_first");
 
-        intakeFirst.setDirection(DcMotor.Direction.REVERSE);
+        intakeFirst.setDirection(DcMotor.Direction.FORWARD);
 
+        // Initialize second intake
         DcMotor intakeSecond =
                 hardwareMap.get(DcMotor.class, "intake_second");
+
+        intakeSecond.setDirection(DcMotor.Direction.REVERSE);
 
         telemetry.addLine("Robot Initialized");
         telemetry.update();
@@ -88,35 +99,45 @@ public class RobotTeleOp extends LinearOpMode {
         while (opModeIsActive()) {
 
             // Park Mode toggle
-            if (gamepad1.b && bButtonReady) {
+            boolean parkPressed = gamepad1.b;
+
+            if (parkPressed && !previousParkButton) {
                 parkMode = !parkMode;
-                bButtonReady = false;
             }
 
-            if (!gamepad1.b) {
-                bButtonReady = true;
-            }
+            previousParkButton = parkPressed;
 
             // Drivetrain
             driveCommand.execute();
 
-            // Right shooter
-            double rightTargetRPM =
-                    joystickToRPM(-gamepad2.right_stick_y);
+            // Shooter target RPM
+            double leftTargetRPM = 0.0;
 
-            double rightTargetVelocity =
-                    rightTargetRPM * TICKS_PER_REV / 60.0;
+            // Shooter presets
+            if (gamepad1.x) {
+                leftTargetRPM = FAR_PRESET_RPM;
+            } else if (gamepad2.dpad_down) {
+                leftTargetRPM = MID_PRESET_RPM;
+            } else if (gamepad1.y) {
+                leftTargetRPM = CLOSE_PRESET_RPM;
+            }
 
-            rightShooter.setVelocity(rightTargetVelocity);
+            // Manual left shooter control overrides presets
+            if (Math.abs(gamepad2.left_stick_y) >= JOYSTICK_DEADZONE) {
+                leftTargetRPM = joystickToRPM(
+                        -gamepad2.left_stick_y,
+                        LEFT_MAX_SHOOTER_RPM
+                );
+            }
 
-            // Left shooter
-            double leftTargetRPM =
-                    joystickToRPM(-gamepad2.left_stick_y);
-
-            double leftTargetVelocity =
-                    leftTargetRPM * TICKS_PER_REV / 60.0;
-
-            leftShooter.setVelocity(leftTargetVelocity);
+            // Apply shooter velocity
+            if (leftTargetRPM > 0.0) {
+                leftShooter.setVelocity(
+                        rpmToTicksPerSecond(leftTargetRPM)
+                );
+            } else {
+                leftShooter.setPower(0.0);
+            }
 
             // First intake
             if (gamepad2.right_bumper) {
@@ -124,7 +145,7 @@ public class RobotTeleOp extends LinearOpMode {
             } else if (gamepad2.right_trigger > 0.1) {
                 intakeFirst.setPower(-gamepad2.right_trigger);
             } else {
-                intakeFirst.setPower(0);
+                intakeFirst.setPower(0.0);
             }
 
             // Second intake
@@ -133,41 +154,48 @@ public class RobotTeleOp extends LinearOpMode {
             } else if (gamepad2.left_trigger > 0.1) {
                 intakeSecond.setPower(-gamepad2.left_trigger);
             } else {
-                intakeSecond.setPower(0);
+                intakeSecond.setPower(0.0);
             }
 
             // Telemetry
-            double rightActualRPM =
-                    (rightShooter.getVelocity() / TICKS_PER_REV) * 60.0;
+            telemetry.addData(
+                    "Park Mode",
+                    parkMode ? "ON (30%)" : "OFF (100%)"
+            );
 
-            double leftActualRPM =
-                    (leftShooter.getVelocity() / TICKS_PER_REV) * 60.0;
+            telemetry.addData(
+                    "Left Target RPM",
+                    "%.0f",
+                    leftTargetRPM
+            );
 
-            telemetry.addData("Park Mode",
-                    parkMode ? "ON (30%)" : "OFF (100%)");
+            telemetry.addData(
+                    "Left Actual RPM",
+                    "%.0f",
+                    getActualRPM(leftShooter)
+            );
 
-            telemetry.addData("Right Target RPM",
-                    "%.0f", rightTargetRPM);
+            telemetry.addData(
+                    "First Intake",
+                    gamepad2.right_bumper ? "Forward"
+                            : gamepad2.right_trigger > 0.1 ? "Reverse" : "Off"
+            );
 
-            telemetry.addData("Right Actual RPM",
-                    "%.0f", rightActualRPM);
-
-            telemetry.addData("Left Target RPM",
-                    "%.0f", leftTargetRPM);
-
-            telemetry.addData("Left Actual RPM",
-                    "%.0f", leftActualRPM);
+            telemetry.addData(
+                    "Second Intake",
+                    gamepad2.left_bumper ? "Forward"
+                            : gamepad2.left_trigger > 0.1 ? "Reverse" : "Off"
+            );
 
             telemetry.update();
         }
 
-        // Stop motors
+        // Stop all motors
         drive.stop();
 
-        rightShooter.setPower(0);
-        leftShooter.setPower(0);
+        leftShooter.setPower(0.0);
 
-        intakeFirst.setPower(0);
-        intakeSecond.setPower(0);
+        intakeFirst.setPower(0.0);
+        intakeSecond.setPower(0.0);
     }
 }
