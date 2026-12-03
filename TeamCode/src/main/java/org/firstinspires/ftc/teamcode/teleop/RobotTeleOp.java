@@ -23,7 +23,6 @@ public class RobotTeleOp extends LinearOpMode {
     // Shooter presets
     private static final double FAR_PRESET_RPM = 3750.0;
     private static final double MID_PRESET_RPM = 3250.0;
-    private static final double CLOSE_PRESET_RPM = 2250.0;
 
     // Drivetrain configuration
     private static final double NORMAL_DRIVE_SPEED = 1.0;
@@ -118,8 +117,6 @@ public class RobotTeleOp extends LinearOpMode {
                 leftTargetRPM = FAR_PRESET_RPM;
             } else if (gamepad2.dpad_down) {
                 leftTargetRPM = MID_PRESET_RPM;
-            } else if (gamepad1.y) {
-                leftTargetRPM = CLOSE_PRESET_RPM;
             }
 
             // Manual left shooter control overrides presets
