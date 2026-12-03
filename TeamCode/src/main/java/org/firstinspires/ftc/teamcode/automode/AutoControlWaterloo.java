@@ -30,6 +30,7 @@ public class AutoControlWaterloo extends LinearOpMode {
     // cannon variables
     final double TARGET_SHOOTER_VELO = 1800.0; // Ticks per second (tune for your robot)
     final long   SHOOT_DURATION_MS   = 2500;   // How long to feed pieces
+    // wheels variables
     private DcMotor frontLeft;
     private DcMotor frontRight;
     private DcMotor backLeft;
@@ -37,7 +38,6 @@ public class AutoControlWaterloo extends LinearOpMode {
     private DcMotor intakeFirst;
 
     private DcMotor intakeSecond;
-    private final double PI = 3.1415926535;
     @Override public void runOpMode() {
         frontLeft = hardwareMap.get(DcMotor.class, "frontLeft");
         frontRight = hardwareMap.get(DcMotor.class, "frontRight");
