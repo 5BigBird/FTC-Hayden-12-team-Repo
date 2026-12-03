@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 @Autonomous(name="Luc full auto v1", group="Auto")
 
 public class AutoControl_RED extends LinearOpMode {
-    final double DESIRED_DISTANCE = 30.0; //  this is how close the camera should get to the target (inches)
+    final double DESIRED_DISTANCE = 10.0; //  this is how close the camera should get to the target (inches)
 
     //  Set the GAIN constants to control the relationship between the measured position error, and how much power is
     //  applied to the drive motors to correct the error.
