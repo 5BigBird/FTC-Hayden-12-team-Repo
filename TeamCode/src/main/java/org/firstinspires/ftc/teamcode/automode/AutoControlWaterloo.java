@@ -4,6 +4,7 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
@@ -27,8 +28,14 @@ public class AutoControlWaterloo extends LinearOpMode {
     //  applied to the drive motors to correct the error.
     //  Drive = Error * Gain    Make these values smaller for smoother control, or larger for a more aggressive response.
 
+    // Shooter variables
+    private static final double TICKS_PER_REV = 28.0;
+    private double rpmToTicksPerSecond(double rpm) {
+        return rpm * TICKS_PER_REV / 60.0;
+    }
+
     // cannon variables
-    final double TARGET_SHOOTER_VELO = 1800.0; // Ticks per second (tune for your robot)
+    final double TARGET_SHOOTER_VELO = 3250; // Ticks per second (tune for your robot)
     final long   SHOOT_DURATION_MS   = 2500;   // How long to feed pieces
     // wheels variables
     private DcMotor frontLeft;
@@ -59,6 +66,10 @@ public class AutoControlWaterloo extends LinearOpMode {
         intakeFirst = hardwareMap.get(DcMotor.class, "intake_first");
         intakeSecond = hardwareMap.get(DcMotor.class, "intake_second");
 
+        intakeFirst.setDirection(DcMotor.Direction.REVERSE);
+        intakeSecond.setDirection(DcMotor.Direction.REVERSE);
+
+
         // shooter settings
         DcMotorEx leftShooter = hardwareMap.get(DcMotorEx.class, "left_shooter");
         DcMotorEx rightShooter = hardwareMap.get(DcMotorEx.class, "right_shooter");
@@ -85,9 +96,9 @@ public class AutoControlWaterloo extends LinearOpMode {
         while (opModeIsActive()) {
             // 1. Start spinning the shooter flywheels ONLY
             driveMecanum(0.3, 0 ,0 );
-            sleep(100);
+            sleep(500);
             driveMecanum(0, 0 ,0 );
-            leftShooter.setVelocity(TARGET_SHOOTER_VELO);
+            leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
             // 2. Wait up to 2 seconds for flywheels to reach speed
             long spinupDeadline = System.currentTimeMillis() + 2000;
             while (opModeIsActive() && System.currentTimeMillis() < spinupDeadline) {
