@@ -21,7 +21,7 @@ import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-@Autonomous(name="Waterloo auto", group="Auto")
+@Autonomous(name="Waterloo auto delayed", group="Auto")
 
 public class AutoControlWaterlooDelayed extends LinearOpMode {
 
