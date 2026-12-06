@@ -22,16 +22,16 @@ public class RobotTeleOp extends LinearOpMode {
     private static final double JOYSTICK_DEADZONE = 0.05;
 
     // Shooter presets
-    private static final double FAR_PRESET_RPM = 3750.0;
-    private static final double MID_PRESET_RPM = 3250.0;
+    private static final double FAR_PRESET_RPM = 3400.0;
+    private static final double MID_PRESET_RPM = 2750.0;
 
     // Drivetrain configuration
     private static final double NORMAL_DRIVE_SPEED = 1.0;
     private static final double PARK_DRIVE_SPEED = 0.30;
 
     // Flower servo position limits
-    private static final double FLOWER_MIN_POSITION = 0.0140;
-    private static final double FLOWER_MAX_POSITION = 0.0950;
+    private static final double FLOWER_MIN_POSITION = 0.0240;
+    private static final double FLOWER_MAX_POSITION = 0.1100;
 
     // Flower servo movement speed
     private static final double FLOWER_STEP_POSITION = 0.0100;
