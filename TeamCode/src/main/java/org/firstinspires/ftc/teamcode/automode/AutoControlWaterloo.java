@@ -108,12 +108,14 @@ public class AutoControlWaterloo extends LinearOpMode {
             // 1. Start spinning the shooter flywheels ONLY
             driveMecanum(0.3, 0 ,0 );
             sleep(500);
-            driveMecanum(0, 0 ,0 );
-            telemetry.addData("intake powering", "intake powering");
+            driveMecanum(0.0, 0 ,0 );
+            sleep(500);
+            driveMecanum(-0.3, 0 ,0 );
+            /*telemetry.addData("intake powering", "intake powering");
             intakeFirst.setPower(1);
             intakeSecond.setPower(1);
             leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
-            // 2. Wait up to 2 seconds for flywheels to reach speed
+            // 2. Wait up to 2 seconds for flywheels to reach speed*/
         }
         // Clean shutdown
         leftShooter.setPower(0);
