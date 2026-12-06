@@ -102,11 +102,11 @@ public class AutoControlWaterloo extends LinearOpMode {
 
         waitForStart();
         driveMecanum(0.3, 0 ,0 );
-        sleep(500);
+        sleep(1500);
         driveMecanum(0.0, 0 ,0 );
-        sleep(500);
+        sleep(1500);
         driveMecanum(-0.3, 0 ,0 );
-        sleep(500);
+        sleep(1500);
         //while (opModeIsActive()) {
 
 
