@@ -59,7 +59,7 @@ public class AutoControlWaterloo extends LinearOpMode {
         Servo flowerServo = hardwareMap.get(
                 Servo.class, "flower_servo"
         );
-        flowerServo.setPosition(FLOWER_MAX_POSITION); // start pos
+        //flowerServo.setPosition(FLOWER_MAX_POSITION); // start pos
 
         // 1. Fix motor directions
         frontLeft.setDirection(DcMotor.Direction.FORWARD);
@@ -98,7 +98,8 @@ public class AutoControlWaterloo extends LinearOpMode {
         telemetry.update();
 
 // IMPORTANT: Make sure MoveRobot is initialized with your hardwareMap or motors!
-// Example: MoveRobot.init(hardwareMap);
+// Example: MoveRobot.init(hardwareMap)
+// ;
 
         waitForStart();
         driveMecanum(0.1, 0 ,0 );
