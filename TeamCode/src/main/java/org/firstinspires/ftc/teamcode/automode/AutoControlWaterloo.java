@@ -59,6 +59,7 @@ public class AutoControlWaterloo extends LinearOpMode {
         Servo flowerServo = hardwareMap.get(
                 Servo.class, "flower_servo"
         );
+        flowerServo.setPosition(FLOWER_MIN_POSITION);
 
         // 1. Fix motor directions
         frontLeft.setDirection(DcMotor.Direction.FORWARD);
@@ -102,7 +103,7 @@ public class AutoControlWaterloo extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
-            flowerServo.setPosition(FLOWER_MIN_POSITION);
+
 
             // 1. Start spinning the shooter flywheels ONLY
             driveMecanum(0.3, 0 ,0 );
