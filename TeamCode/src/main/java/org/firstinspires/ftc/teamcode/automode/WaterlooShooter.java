@@ -4,26 +4,11 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
-import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.Servo;
-import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.ExposureControl;
-import org.firstinspires.ftc.robotcore.external.hardware.camera.controls.GainControl;
-import org.firstinspires.ftc.vision.VisionPortal;
-import org.firstinspires.ftc.vision.apriltag.AprilTagClusterDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
-import org.firstinspires.ftc.vision.apriltag.AprilTagProcessor;
-import org.firstinspires.ftc.vision.apriltag.AprilTagSingleDetection;
+@Autonomous(name="Waterloo AUTO SHOOT", group="Auto")
 
-import java.util.List;
-import java.util.concurrent.TimeUnit;
-
-@Autonomous(name="Waterloo auto delayed", group="Auto")
-
-public class AutoControlWaterlooDelayed extends LinearOpMode {
+public class WaterlooShooter extends LinearOpMode {
 
     //  Set the GAIN constants to control the relationship between the measured position error, and how much power is
     //  applied to the drive motors to correct the error.
@@ -100,35 +85,23 @@ public class AutoControlWaterlooDelayed extends LinearOpMode {
 
         waitForStart();
 
-        while (opModeIsActive()) {
-            sleep(15000);
-            // move up
-            driveMecanum(0.3, 0 ,0 );
-            sleep(500);
-            driveMecanum(0, 0 ,0 );
-            // 1. Start spinning the shooter flywheels ONLY
-            leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
-            // 2. Wait up to 2 seconds for flywheels to reach speed
-            long spinupDeadline = System.currentTimeMillis() + 2000;
-            while (opModeIsActive() && System.currentTimeMillis() < spinupDeadline) {
-                telemetry.addData("Status", "Revving shooter...");
-                telemetry.addData("Left Velo", leftShooter.getVelocity());
-                telemetry.addData("Right Velo", rightShooter.getVelocity());
-                telemetry.update();
-                sleep(10);
-            }
+        driveMecanum(0.1, 90 ,0 );
+        sleep(500);
+        driveMecanum(0.0, 0 ,0 );
+        sleep(100);
 
-            // 3. Feed game pieces into the spinning wheels for SHOOT_DURATION_MS
-            intakeFirst.setPower(-1);
-            intakeSecond.setPower(1);
-            long shootEnd = System.currentTimeMillis() + SHOOT_DURATION_MS;
+        // 1. Start spinning the shooter flywheels ONLY
+        leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
+        // 2. Wait up to 2 seconds for flywheels to reach speed
+        sleep(2000);
 
-            while (opModeIsActive() && System.currentTimeMillis() < shootEnd) {
-                telemetry.addData("Status", "Firing!");
-                telemetry.update();
-                sleep(10);
-            }
-        }
+        // 3. Feed game pieces into the spinning wheels for SHOOT_DURATION_MS
+        intakeFirst.setPower(-1);
+        intakeSecond.setPower(1);
+        sleep(5000);
+        driveMecanum(0.1, -90, 0);
+        sleep(200);
+        driveMecanum(0.0, 0 ,0 );
         // Clean shutdown
         leftShooter.setPower(0);
         rightShooter.setPower(0);
