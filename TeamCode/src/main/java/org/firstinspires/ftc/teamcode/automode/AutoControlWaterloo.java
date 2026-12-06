@@ -101,12 +101,13 @@ public class AutoControlWaterloo extends LinearOpMode {
 // Example: MoveRobot.init(hardwareMap);
 
         waitForStart();
-        driveMecanum(0.3, 0 ,0 );
-        sleep(1500);
+        driveMecanum(0.1, 0 ,0 );
+        sleep(200);
         driveMecanum(0.0, 0 ,0 );
-        sleep(1500);
-        driveMecanum(-0.3, 0 ,0 );
-        sleep(1500);
+        sleep(1000);
+        driveMecanum(0.03, 90, 0);
+        sleep(200);
+        driveMecanum(0.0, 0 ,0 );
         //while (opModeIsActive()) {
 
 
