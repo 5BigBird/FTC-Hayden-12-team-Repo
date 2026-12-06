@@ -23,8 +23,7 @@ public class WaterlooShooter extends LinearOpMode {
     }
 
     // cannon variables
-    final double TARGET_SHOOTER_VELO = 3250; // Ticks per second (tune for your robot)
-    final long   SHOOT_DURATION_MS   = 2500;   // How long to feed pieces
+    final double TARGET_SHOOTER_VELO = 2750; // Ticks per second (tune for your robot)
     // wheels variables
     private DcMotor frontLeft;
     private DcMotor frontRight;
@@ -71,7 +70,7 @@ public class WaterlooShooter extends LinearOpMode {
         rightShooter.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
         rightShooter.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
 
-        rightShooter.setDirection(DcMotor.Direction.REVERSE); // Flip to leftShooter if needed
+        leftShooter.setDirection(DcMotor.Direction.REVERSE); // Flip to leftShooter if needed
 
         // Pre-spin flywheels while aligning to AprilTag
 
@@ -85,10 +84,13 @@ public class WaterlooShooter extends LinearOpMode {
 
         waitForStart();
 
-        driveMecanum(0.1, 90 ,0 );
+        driveMecanum(0.3, 0 ,0 );
+        sleep(400);
+        driveMecanum(0.0, 0  ,0 );
         sleep(500);
-        driveMecanum(0.0, 0 ,0 );
-        sleep(100);
+
+
+
 
         // 1. Start spinning the shooter flywheels ONLY
         leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
@@ -98,10 +100,15 @@ public class WaterlooShooter extends LinearOpMode {
         // 3. Feed game pieces into the spinning wheels for SHOOT_DURATION_MS
         intakeFirst.setPower(-1);
         intakeSecond.setPower(1);
-        sleep(5000);
-        driveMecanum(0.1, -90, 0);
-        sleep(200);
-        driveMecanum(0.0, 0 ,0 );
+        sleep(7000);
+
+        leftShooter.setVelocity(rpmToTicksPerSecond(0));
+        intakeFirst.setPower(-1);
+        intakeSecond.setPower(1);
+
+        driveMecanum(0.03, 90 ,0 );
+        sleep(2000);
+
         // Clean shutdown
         leftShooter.setPower(0);
         rightShooter.setPower(0);
