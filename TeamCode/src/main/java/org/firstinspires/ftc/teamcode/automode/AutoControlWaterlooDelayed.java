@@ -57,7 +57,7 @@ public class AutoControlWaterlooDelayed extends LinearOpMode {
         Servo flowerServo = hardwareMap.get(
                 Servo.class, "flower_servo"
         );
-        flowerServo.setPosition(FLOWER_MIN_POSITION);
+        flowerServo.setPosition(0.1350); // start pos
 
         // 1. Fix motor directions
         frontLeft.setDirection(DcMotor.Direction.FORWARD);
