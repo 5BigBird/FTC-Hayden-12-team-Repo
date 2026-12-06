@@ -5,6 +5,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.util.Range;
 
 import org.firstinspires.ftc.robotcore.external.hardware.camera.BuiltinCameraDirection;
@@ -27,6 +28,10 @@ public class AutoControlWaterloo extends LinearOpMode {
     //  Set the GAIN constants to control the relationship between the measured position error, and how much power is
     //  applied to the drive motors to correct the error.
     //  Drive = Error * Gain    Make these values smaller for smoother control, or larger for a more aggressive response.
+
+
+    private static final double FLOWER_MIN_POSITION = 0.0600;
+    private static final double FLOWER_MAX_POSITION = 0.1400;
 
     // Shooter variables
     private static final double TICKS_PER_REV = 28.0;
@@ -51,6 +56,9 @@ public class AutoControlWaterloo extends LinearOpMode {
         backLeft = hardwareMap.get(DcMotor.class, "backLeft");
         backRight = hardwareMap.get(DcMotor.class, "backRight");
 
+        Servo flowerServo = hardwareMap.get(
+                Servo.class, "flower_servo"
+        );
 
         // 1. Fix motor directions
         frontLeft.setDirection(DcMotor.Direction.FORWARD);
@@ -94,6 +102,8 @@ public class AutoControlWaterloo extends LinearOpMode {
         waitForStart();
 
         while (opModeIsActive()) {
+            flowerServo.setPosition(FLOWER_MIN_POSITION);
+
             // 1. Start spinning the shooter flywheels ONLY
             driveMecanum(0.3, 0 ,0 );
             sleep(500);
