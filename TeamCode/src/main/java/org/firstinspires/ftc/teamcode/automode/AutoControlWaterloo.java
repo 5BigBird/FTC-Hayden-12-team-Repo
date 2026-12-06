@@ -109,28 +109,11 @@ public class AutoControlWaterloo extends LinearOpMode {
             driveMecanum(0.3, 0 ,0 );
             sleep(500);
             driveMecanum(0, 0 ,0 );
-            leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
-            // 2. Wait up to 2 seconds for flywheels to reach speed
-            long spinupDeadline = System.currentTimeMillis() + 2000;
-            while (opModeIsActive() && System.currentTimeMillis() < spinupDeadline) {
-                telemetry.addData("Status", "Revving shooter...");
-                telemetry.addData("Left Velo", leftShooter.getVelocity());
-                telemetry.addData("Right Velo", rightShooter.getVelocity());
-                telemetry.update();
-                sleep(10);
-            }
-
-            // 3. Feed game pieces into the spinning wheels for SHOOT_DURATION_MS
             telemetry.addData("intake powering", "intake powering");
             intakeFirst.setPower(1);
             intakeSecond.setPower(1);
-            long shootEnd = System.currentTimeMillis() + SHOOT_DURATION_MS;
-
-            while (opModeIsActive() && System.currentTimeMillis() < shootEnd) {
-                telemetry.addData("Status", "Firing!");
-                telemetry.update();
-                sleep(10);
-            }
+            leftShooter.setVelocity(rpmToTicksPerSecond(TARGET_SHOOTER_VELO));
+            // 2. Wait up to 2 seconds for flywheels to reach speed
         }
         // Clean shutdown
         leftShooter.setPower(0);
