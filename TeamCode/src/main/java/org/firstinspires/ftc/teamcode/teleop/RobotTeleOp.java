@@ -30,12 +30,12 @@ public class RobotTeleOp extends LinearOpMode {
     private static final double PARK_DRIVE_SPEED = 0.30;
 
     // Flower servo position limits
-    private static final double FLOWER_MIN_POSITION = 0.0600;
-    private static final double FLOWER_MAX_POSITION = 0.1400;
+    private static final double FLOWER_MIN_POSITION = 0.0140;
+    private static final double FLOWER_MAX_POSITION = 0.0950;
 
     // Flower servo movement speed
-    private static final double FLOWER_STEP_POSITION = 0.0250;
-    private static final long FLOWER_STEP_INTERVAL_MS = 25;
+    private static final double FLOWER_STEP_POSITION = 0.0100;
+    private static final long FLOWER_STEP_INTERVAL_MS = 35;
 
     // Park Mode
     private boolean parkMode = false;
