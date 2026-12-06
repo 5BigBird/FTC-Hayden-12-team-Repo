@@ -110,7 +110,8 @@ public class AutoControlWaterloo extends LinearOpMode {
             }
 
             // 3. Feed game pieces into the spinning wheels for SHOOT_DURATION_MS
-            intakeFirst.setPower(-1);
+            telemetry.addData("intake powering", "intake powering");
+            intakeFirst.setPower(1);
             intakeSecond.setPower(1);
             long shootEnd = System.currentTimeMillis() + SHOOT_DURATION_MS;
 
