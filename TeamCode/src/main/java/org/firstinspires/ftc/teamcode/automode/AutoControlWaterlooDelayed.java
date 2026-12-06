@@ -29,8 +29,8 @@ public class AutoControlWaterlooDelayed extends LinearOpMode {
     //  applied to the drive motors to correct the error.
     //  Drive = Error * Gain    Make these values smaller for smoother control, or larger for a more aggressive response.
 
-    private static final double FLOWER_MIN_POSITION = 0.0600;
-    private static final double FLOWER_MAX_POSITION = 0.1400;
+    private static final double FLOWER_MIN_POSITION = 0.0170;
+    private static final double FLOWER_MAX_POSITION = 0.0950;
     // Shooter variables
     private static final double TICKS_PER_REV = 28.0;
     private double rpmToTicksPerSecond(double rpm) {
@@ -57,7 +57,7 @@ public class AutoControlWaterlooDelayed extends LinearOpMode {
         Servo flowerServo = hardwareMap.get(
                 Servo.class, "flower_servo"
         );
-        flowerServo.setPosition(0.1350); // start pos
+        flowerServo.setPosition(FLOWER_MAX_POSITION); // start pos
 
         // 1. Fix motor directions
         frontLeft.setDirection(DcMotor.Direction.FORWARD);
