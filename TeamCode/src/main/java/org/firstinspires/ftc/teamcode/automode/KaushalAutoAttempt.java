@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode.automode;
 
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
+
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
@@ -18,20 +19,20 @@ public class KaushalAutoAttempt extends LinearOpMode {
 
     // Hardcoded drive/strafe/turn speeds (tune these on your field!)
     private static final double DRIVE_SPEED = 0.45;
-    private static final double SHOOT_DRIVE_SPEED = 0.30;
+    private static final double SHOOT_DRIVE_SPEED = 0.25;
     private static final double STRAFE_SPEED = 0.50;
     private static final double TURN_SPEED = 0.45;
 
     // Example durations in milliseconds — tune each one on your real field!
-    private static final long MOVE_UP_TO_SHOOT_MS = 350;
+    private static final long MOVE_UP_TO_SHOOT_MS = 180; // Teeny tiny forward nudge before shooting
     private static final long TURN_90_MS = 650;          // Time for 90-degree turn
-    private static final long STRAFE_TO_WALL_MS = 750;   // Strafe left until flush against wall
-    private static final long FORWARD_TO_1A_MS = 1400;   // Drive forward along wall to tile 1A
+    private static final long STRAFE_TO_WALL_MS = 750;   // Strafe right until flush against wall
+    private static final long BACKWARD_TO_1A_MS = 1400;  // Drive backward (intakes in back) to tile 1A
     private static final long INTAKE_SETTLE_MS = 600;    // Extra time on 1A to finish pulling balls in
-    private static final long BACK_TO_C1_MS = 1400;      // Drive backward along wall back to tile C1
+    private static final long FORWARD_TO_C1_MS = 1400;   // Drive forward along wall back to tile C1
 
-    // Timing for spinning up shooter (3.0s settle time) and feeding/shooting balls
-    private static final long SHOOTER_SPINUP_MS = 3000;
+    // Timing for spinning up shooter (4.0s settle time) and feeding/shooting balls
+    private static final long SHOOTER_SPINUP_MS = 4000;
     private static final long SHOOT_FEED_MS = 1400;
 
     private DcMotorEx leftShooter;
@@ -81,7 +82,7 @@ public class KaushalAutoAttempt extends LinearOpMode {
     }
 
     private void shootSequence(String label) {
-        telemetry.addData("Auto Step", label + " (Spinning Up 3.0s)");
+        telemetry.addData("Auto Step", label + " (Spinning Up 4.0s)");
         telemetry.update();
 
         keepFirstIntakeRunning();
@@ -149,18 +150,18 @@ public class KaushalAutoAttempt extends LinearOpMode {
         // Start 1st intake continuously once Auto begins
         keepFirstIntakeRunning();
 
-        // 1. Move up slightly and shoot initial pre-loaded balls from C1
+        // 1. Move up a teeny tiny bit and shoot initial pre-loaded balls from C1
         runDriveStep("Moving up slightly for initial shot", SHOOT_DRIVE_SPEED, 0.0, 0.0, MOVE_UP_TO_SHOOT_MS);
         shootSequence("Initial Shot (C1)");
 
-        // 2. Turn 90 degrees left
-        runDriveStep("Turning 90 deg left", 0.0, 0.0, -TURN_SPEED, TURN_90_MS);
+        // 2. Turn 90 degrees right so rear intakes face tile 1A
+        runDriveStep("Turning 90 deg right", 0.0, 0.0, TURN_SPEED, TURN_90_MS);
 
-        // 3. Strafe left all the way against the wall
-        runDriveStep("Strafing left against wall", 0.0, -STRAFE_SPEED, 0.0, STRAFE_TO_WALL_MS);
+        // 3. Strafe right all the way against the wall
+        runDriveStep("Strafing right against wall", 0.0, STRAFE_SPEED, 0.0, STRAFE_TO_WALL_MS);
 
-        // 4. Drive forward all the way to tile 1A (intakeFirst stays running to collect balls)
-        runDriveStep("Driving forward to tile 1A", DRIVE_SPEED, 0.0, 0.0, FORWARD_TO_1A_MS);
+        // 4. Drive backward (rear intakes leading) all the way to tile 1A
+        runDriveStep("Driving backward to tile 1A", -DRIVE_SPEED, 0.0, 0.0, BACKWARD_TO_1A_MS);
 
         // Brief pause on 1A so 1st intake finishes pulling balls in
         telemetry.addData("Auto Step", "Collecting balls at 1A");
@@ -172,13 +173,13 @@ public class KaushalAutoAttempt extends LinearOpMode {
             idle();
         }
 
-        // 5. Move backward all the way back to tile C1
-        runDriveStep("Driving backward to tile C1", -DRIVE_SPEED, 0.0, 0.0, BACK_TO_C1_MS);
+        // 5. Move forward all the way back to tile C1
+        runDriveStep("Driving forward to tile C1", DRIVE_SPEED, 0.0, 0.0, FORWARD_TO_C1_MS);
 
-        // 6. Turn 90 degrees right to face shooting target again
-        runDriveStep("Turning 90 deg right", 0.0, 0.0, TURN_SPEED, TURN_90_MS);
+        // 6. Turn 90 degrees left to face shooting target again
+        runDriveStep("Turning 90 deg left", 0.0, 0.0, -TURN_SPEED, TURN_90_MS);
 
-        // 7. Move up slightly and run the same shooting sequence
+        // 7. Move up a teeny tiny bit and run the same shooting sequence
         runDriveStep("Moving up slightly for second shot", SHOOT_DRIVE_SPEED, 0.0, 0.0, MOVE_UP_TO_SHOOT_MS);
         shootSequence("Second Shot (After 1A)");
 
