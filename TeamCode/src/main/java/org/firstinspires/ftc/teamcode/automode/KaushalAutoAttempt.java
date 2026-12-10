@@ -16,18 +16,19 @@ public class KaushalAutoAttempt extends LinearOpMode {
     private static final double SHOOT_RPM = 2500.0; // Tune to your desired shot speed
     private static final double FLOWER_MIN_POSITION = 0.0240;
 
-    // Hardcoded drive/strafe tuning constants (tune these on your field!)
+    // Hardcoded drive/strafe/turn speeds (tune these on your field!)
     private static final double DRIVE_SPEED = 0.45;
     private static final double SHOOT_DRIVE_SPEED = 0.30;
     private static final double STRAFE_SPEED = 0.50;
+    private static final double TURN_SPEED = 0.45;
 
-    // Example durations in milliseconds — adjust based on real field distance
+    // Example durations in milliseconds — tune each one on your real field!
     private static final long MOVE_UP_TO_SHOOT_MS = 350;
-    private static final long STRAFE_TO_1A_MS = 1100;
-    private static final long FORWARD_TO_1A_MS = 600;
-    private static final long INTAKE_RUN_MS = 1500;
-    private static final long BACK_FROM_1A_MS = 600;
-    private static final long STRAFE_BACK_TO_SHOT_MS = 1100;
+    private static final long TURN_90_MS = 650;          // Time for 90-degree turn
+    private static final long STRAFE_TO_WALL_MS = 750;   // Strafe left until flush against wall
+    private static final long FORWARD_TO_1A_MS = 1400;   // Drive forward along wall to tile 1A
+    private static final long INTAKE_SETTLE_MS = 600;    // Extra time on 1A to finish pulling balls in
+    private static final long BACK_TO_C1_MS = 1400;      // Drive backward along wall back to tile C1
 
     // Timing for spinning up shooter (3.0s settle time) and feeding/shooting balls
     private static final long SHOOTER_SPINUP_MS = 3000;
@@ -148,31 +149,37 @@ public class KaushalAutoAttempt extends LinearOpMode {
         // Start 1st intake continuously once Auto begins
         keepFirstIntakeRunning();
 
-        // 1. Move up slightly, then shoot initial pre-loaded balls from starting area (1C)
+        // 1. Move up slightly and shoot initial pre-loaded balls from C1
         runDriveStep("Moving up slightly for initial shot", SHOOT_DRIVE_SPEED, 0.0, 0.0, MOVE_UP_TO_SHOOT_MS);
-        shootSequence("Initial Shot (1C)");
+        shootSequence("Initial Shot (C1)");
 
-        // 2. Move toward tile 1A (verify strafe sign: +strafe is right, -strafe is left)
-        runDriveStep("Strafing toward 1A", 0.0, -STRAFE_SPEED, 0.0, STRAFE_TO_1A_MS);
-        runDriveStep("Driving forward to 1A", DRIVE_SPEED, 0.0, 0.0, FORWARD_TO_1A_MS);
+        // 2. Turn 90 degrees left
+        runDriveStep("Turning 90 deg left", 0.0, 0.0, -TURN_SPEED, TURN_90_MS);
 
-        // 3. Collect balls on tile 1A with 1st intake only (keep 2nd intake off until shooter spins up)
+        // 3. Strafe left all the way against the wall
+        runDriveStep("Strafing left against wall", 0.0, -STRAFE_SPEED, 0.0, STRAFE_TO_WALL_MS);
+
+        // 4. Drive forward all the way to tile 1A (intakeFirst stays running to collect balls)
+        runDriveStep("Driving forward to tile 1A", DRIVE_SPEED, 0.0, 0.0, FORWARD_TO_1A_MS);
+
+        // Brief pause on 1A so 1st intake finishes pulling balls in
         telemetry.addData("Auto Step", "Collecting balls at 1A");
         telemetry.update();
-        keepFirstIntakeRunning();
-        setSecondIntake(0.0);
         long intakeStart = System.currentTimeMillis();
-        while (opModeIsActive() && (System.currentTimeMillis() - intakeStart) < INTAKE_RUN_MS) {
+        while (opModeIsActive() && (System.currentTimeMillis() - intakeStart) < INTAKE_SETTLE_MS) {
             keepFirstIntakeRunning();
+            setSecondIntake(0.0);
             idle();
         }
 
-        // 4. Return to shooting line and move up slightly before shooting
-        runDriveStep("Backing up from 1A", -DRIVE_SPEED, 0.0, 0.0, BACK_FROM_1A_MS);
-        runDriveStep("Strafing back to shot position", 0.0, STRAFE_SPEED, 0.0, STRAFE_BACK_TO_SHOT_MS);
-        runDriveStep("Moving up slightly for second shot", SHOOT_DRIVE_SPEED, 0.0, 0.0, MOVE_UP_TO_SHOOT_MS);
+        // 5. Move backward all the way back to tile C1
+        runDriveStep("Driving backward to tile C1", -DRIVE_SPEED, 0.0, 0.0, BACK_TO_C1_MS);
 
-        // 5. Spin up shooter for 3s, then push balls in with 2nd intake
+        // 6. Turn 90 degrees right to face shooting target again
+        runDriveStep("Turning 90 deg right", 0.0, 0.0, TURN_SPEED, TURN_90_MS);
+
+        // 7. Move up slightly and run the same shooting sequence
+        runDriveStep("Moving up slightly for second shot", SHOOT_DRIVE_SPEED, 0.0, 0.0, MOVE_UP_TO_SHOOT_MS);
         shootSequence("Second Shot (After 1A)");
 
         stopAll();
