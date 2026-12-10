@@ -12,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Team 22034 | SDK 12 | Camera-free. Add alongside the existing OpModes. */
-@Autonomous(name = "ZENTRA | BioBuzz Competition", group = "ZENTRA")
+@Autonomous(name = "kaushal auto attempt", group = "Auto")
 public class KaushalAutoAttempt extends LinearOpMode {
     // Exact values from RobotTeleOp and KaushalAutoAttempt.
     static final double TICKS_PER_REV = 28.0;
@@ -340,4 +340,3 @@ public class KaushalAutoAttempt extends LinearOpMode {
         }
     }
 }
-
